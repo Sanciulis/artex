@@ -31,8 +31,12 @@ scope, rules of engagement, and applicable law.
 ## Deployment guidance
 
 - **Bind to localhost.** The default compose file publishes only
-  `127.0.0.1:8787`. If you expose the console, put it behind an authenticated
-  reverse proxy and TLS. Do not expose the recording proxy.
+  `127.0.0.1:8787`, and the bare binary now defaults to the same loopback
+  address. First-run password setup is limited to loopback clients and
+  same-origin browser requests; use localhost or an SSH tunnel for setup before
+  exposing the console.
+  If you expose the console, put it behind an authenticated reverse proxy and
+  TLS. Do not expose the recording proxy.
 - **Use a fresh database and keys.** Do not reuse a database or `.env` from a
   host that ran a prebuilt ARTEX image.
 - **Treat the console as admin-equivalent.** Custom Python tools and MCP stdio

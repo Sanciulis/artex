@@ -65,6 +65,34 @@ func TestAuthInitFailsClosedWhenDataSourceUnavailable(t *testing.T) {
 	}
 }
 
+func TestAuthInitOnlyAllowsLoopbackSameOriginRequests(t *testing.T) {
+	for _, tc := range []struct {
+		name, remoteAddr, requestHost, origin string
+		wantStatus                            int
+	}{
+		{"remote client", "192.0.2.1:1234", "localhost:8787", "", 403},
+		{"cross-origin browser", "127.0.0.1:1234", "localhost:8787", "https://evil.test", 403},
+		{"dns rebinding host", "127.0.0.1:1234", "evil.test:8787", "http://evil.test:8787", 403},
+		{"different scheme", "127.0.0.1:1234", "localhost:8787", "https://localhost:8787", 403},
+		{"same-origin browser", "127.0.0.1:1234", "localhost:8787", "http://localhost:8787", 503},
+		{"local non-browser client", "127.0.0.1:1234", "localhost:8787", "", 503},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Server{m: &Manager{}}
+			r := httptest.NewRequest("POST", "http://"+tc.requestHost+"/api/auth/init", strings.NewReader(`{"password":"correct horse battery"}`))
+			r.RemoteAddr = tc.remoteAddr
+			if tc.origin != "" {
+				r.Header.Set("Origin", tc.origin)
+			}
+			w := httptest.NewRecorder()
+			s.authInit(w, r)
+			if w.Code != tc.wantStatus {
+				t.Fatalf("status=%d want %d; body=%s", w.Code, tc.wantStatus, w.Body.String())
+			}
+		})
+	}
+}
+
 func TestValidatePassword(t *testing.T) {
 	for _, tc := range []struct {
 		name, pw string
