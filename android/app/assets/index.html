@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTEX</title>
+<style>
+:root { --bg:#0f1720; --card:#18232f; --line:#2a3947; --text:#eef3f7; --muted:#9db0c0; --accent:#4cc2a0; --on-accent:#06251c; --bad:#ff9a8b; --warn:#f0c36a; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 sans-serif; }
+body { padding-bottom:76px; }
+main { max-width:560px; margin:0 auto; padding:20px 16px; }
+h1 { font-size:26px; line-height:1.2; margin:0 0 6px; }
+h2 { font-size:18px; margin:0 0 4px; }
+p { margin:0 0 12px; }
+.muted { color:var(--muted); }
+.small { font-size:14px; }
+.card { background:var(--card); border-radius:14px; padding:16px; margin:0 0 14px; }
+.brand { color:var(--muted); font-size:14px; margin:0 0 18px; }
+button { font:inherit; font-weight:600; min-height:48px; width:100%; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--text); padding:10px 16px; margin:0 0 10px; }
+button.main { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+button.danger { color:var(--bad); }
+button:disabled { opacity:.45; }
+button:last-child { margin-bottom:0; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.row { display:flex; } .row > * + * { margin-left:10px; } .row button { margin-bottom:0; }
+.dot { display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--muted); margin-right:10px; }
+.dot.on { background:var(--accent); } .dot.busy { background:var(--warn); }
+.step { display:flex; padding:14px 0; border-top:1px solid var(--line); }
+.step:first-of-type { border-top:0; padding-top:0; } .step:last-of-type { padding-bottom:0; } .step p:last-of-type, .card > p:last-child { margin-bottom:0; }
+.mark { flex:none; width:28px; height:28px; border-radius:50%; border:2px solid var(--line); text-align:center; line-height:24px; font-size:14px; font-weight:700; margin-right:12px; color:var(--muted); }
+.step.done .mark { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.step.now .mark { border-color:var(--accent); color:var(--accent); }
+.step > div { flex:1; min-width:0; }
+.step button { margin-top:10px; }
+.step.later h2 { color:var(--muted); font-weight:500; }
+.bar { height:10px; border-radius:5px; background:var(--line); overflow:hidden; margin:14px 0 8px; }
+.bar i { display:block; height:100%; background:var(--accent); }
+label { display:block; font-weight:600; margin:0 0 6px; }
+input[type=text], input[type=password], input[type=url], select { font:inherit; width:100%; min-height:48px; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:0 0 6px; }
+.field { margin-bottom:16px; }
+.switch { display:flex; align-items:center; margin-bottom:16px; }
+.switch label { flex:1; margin:0 12px 0 0; }
+.switch small { display:block; font-weight:400; color:var(--muted); font-size:14px; }
+.switch input { flex:none; width:26px; height:26px; accent-color:var(--accent); }
+.notice { border-radius:12px; padding:12px 14px; margin:0 0 14px; background:#3a2320; color:#ffd9d2; }
+.notice.ok { background:#173a30; color:#c9f3e4; }
+.secret { font:18px/1.4 monospace; word-break:break-all; background:var(--bg); border-radius:10px; padding:12px; margin:0 0 10px; user-select:all; -webkit-user-select:all; }
+pre { font:12px/1.5 monospace; white-space:pre-wrap; word-break:break-word; margin:0; }
+nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--card); border-top:1px solid var(--line); }
+nav button { border:0; border-radius:0; margin:0; min-height:60px; color:var(--muted); font-weight:500; padding:6px; }
+nav button[aria-current=page] { color:var(--accent); font-weight:700; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">ARTEX <span id="version"></span></p>
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <section id="home">
+    <div class="card">
+      <h1><span id="dot" class="dot"></span><span id="title"></span></h1>
+      <p id="detail" class="muted"></p>
+      <div id="progress" hidden><div class="bar"><i id="fill"></i></div><p id="progress-text" class="small muted"></p></div>
+      <button id="open" class="main" data-t="open"></button>
+      <button id="retry" class="main" data-t="retry"></button>
+      <button id="start" class="main" data-t="start"></button>
+      <div id="controls" class="row"><button id="restart" data-t="restart"></button><button id="stop" data-t="stop"></button></div>
+    </div>
+    <div id="guide" class="card">
+      <div class="step" id="s-install"><span class="mark">1</span><div><h2 data-t="s1"></h2><p class="muted small" data-t="s1d"></p><button id="install" class="main" data-t="install"></button></div></div>
+      <div class="step" id="s-password"><span class="mark">2</span><div><h2 data-t="s2"></h2><p class="muted small" data-t="s2d"></p><button id="go-password" class="main" data-t="s2b"></button><button id="keep-password" data-t="s2k"></button></div></div>
+      <div class="step" id="s-ai"><span class="mark">3</span><div><h2 data-t="s3"></h2><p class="muted small" data-t="s3d"></p><button id="go-ai" class="main" data-t="s3b"></button><button id="keep-ai" data-t="s3k"></button></div></div>
+    </div>
+  </section>
+
+  <section id="access" hidden>
+    <h1 data-t="access"></h1>
+    <p class="muted" data-t="accessd"></p>
+    <div class="card" id="generated">
+      <h2 data-t="gen"></h2>
+      <p class="muted small" data-t="gend"></p>
+      <div id="secret" class="secret" hidden></div>
+      <div class="row"><button id="reveal" data-t="reveal"></button><button id="copy" data-t="copy"></button></div>
+    </div>
+    <form class="card" id="password-form">
+      <h2 data-t="newpass"></h2>
+      <p class="muted small" data-t="newpassd"></p>
+      <div class="field"><label for="p1" data-t="pass"></label><input id="p1" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="p2" data-t="pass2"></label><input id="p2" type="password" autocomplete="new-password"></div>
+      <div class="switch"><label for="show" data-t="show"></label><input id="show" type="checkbox"></div>
+      <button class="main" id="save-password" data-t="savepass"></button>
+      <button type="button" id="random" data-t="random"></button>
+    </form>
+  </section>
+
+  <section id="settings" hidden>
+    <h1 data-t="settings"></h1>
+    <form id="settings-form">
+      <div class="card">
+        <h2 data-t="ai"></h2>
+        <p class="muted small" data-t="aid"></p>
+        <div class="field"><label for="provider" data-t="provider"></label>
+          <select id="provider"><option value="" data-t="choose"></option><option value="anthropic">Anthropic (Claude)</option><option value="openai" data-t="openai"></option><option value="openai-responses">OpenAI (Responses)</option><option value="gemini">Google Gemini</option></select></div>
+        <div class="field"><label for="key" data-t="key"></label><input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="model" data-t="model"></label><input id="model" type="text" autocapitalize="none" spellcheck="false"><span class="muted small" data-t="modeld"></span></div>
+        <div class="field"><label for="url" data-t="url"></label><input id="url" type="url" autocapitalize="none" spellcheck="false"><span class="muted small" data-t="urld"></span></div>
+      </div>
+      <div class="card">
+        <h2 data-t="phone"></h2>
+        <div class="switch"><label for="autostart"><span data-t="auto"></span><small data-t="autod"></small></label><input id="autostart" type="checkbox"></div>
+        <div class="switch"><label for="wakelock"><span data-t="wake"></span><small data-t="waked"></small></label><input id="wakelock" type="checkbox"></div>
+        <div class="field"><label for="memory" data-t="mem"></label>
+          <select id="memory"><option value="1536">1.5 GB</option><option value="2048">2 GB</option><option value="2560">2.5 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="0" data-t="nolimit"></option></select><span class="muted small" id="memory-now"></span></div>
+      </div>
+      <button class="main" id="save-settings" data-t="save"></button>
+    </form>
+    <div class="card" style="margin-top:14px">
+      <h2 data-t="repair"></h2>
+      <p class="muted small" data-t="repaird"></p>
+      <button id="rebuild" class="danger" data-t="repairb"></button>
+    </div>
+  </section>
+
+  <section id="logs" hidden>
+    <h1 data-t="logs"></h1>
+    <p class="muted" data-t="logsd"></p>
+    <div class="row" style="margin-bottom:14px"><button id="refresh" data-t="refresh"></button><button id="copy-logs" data-t="copy"></button></div>
+    <div class="card"><pre id="log-text"></pre></div>
+  </section>
+</main>
+<nav>
+  <button data-page="home" data-t="nhome"></button><button data-page="access" data-t="npass"></button><button data-page="settings" data-t="nset"></button><button data-page="logs" data-t="nlogs"></button>
+</nav>
+
+<script>
+(function () {
+"use strict";
+var TEXT = {
+  en: {
+    nhome:"Home", npass:"Password", nset:"Settings", nlogs:"Logs",
+    loading:"Checking…", loadingd:"Accept the root request if it appears.",
+    noroot:"Root access needed", norootd:"Allow ARTEX in Magisk > Superuser, then try again.",
+    reboot:"Restart the phone", rebootd:"The module is installed or updated only after a restart.",
+    not_installed:"Not installed yet", not_installedd:"One step and a download of about 1 GB.",
+    installing:"Installing…", installingd:"You can leave the app. Stay on Wi-Fi and keep the phone charged.",
+    starting:"Starting…", startingd:"This can take a minute.", stopping:"Stopping…", stoppingd:"Saving the data first.",
+    running:"Running", runningd:"Open the console to create a task. The user name is ARTEX.", stopped:"Stopped", stoppedd:"Your data is kept.",
+    mem1:"Using {a} MB. {b} MB free on the phone.", mem0:"{b} MB free on the phone.",
+    p0:"Preparing Debian", p1:"Step 1 of 5: basic programs", p2:"Step 2 of 5: Node.js", p3:"Step 3 of 5: browser control", p4:"Step 4 of 5: Chromium", p5:"Step 5 of 5: final adjustments",
+    open:"Open console", start:"Start", stop:"Stop", restart:"Restart", retry:"Try again", install:"Install",
+    s1:"Install", s1d:"Downloads the programs ARTEX needs. If it stops, it continues from there.",
+    s2:"Create your password", s2d:"The phone created a random one. Replace it with yours or keep it.", s2b:"Create password", s2k:"Keep the random one",
+    s3:"Connect an AI", s3d:"ARTEX needs a key from an AI provider. You can also do this in the console.", s3b:"Connect AI", s3k:"Already done in the console",
+    access:"Password", accessd:"To enter the console, the user name is ARTEX.",
+    gen:"Current password", gend:"Created by this phone. If you changed it inside the console, this one no longer works.",
+    reveal:"Show", hide:"Hide", copy:"Copy", copied:"Copied.",
+    newpass:"New password", newpassd:"At least 8 characters. ARTEX does not store it in readable form, so write it down.",
+    pass:"Password", pass2:"Repeat the password", show:"Show what I type", savepass:"Save password", random:"Create a random password",
+    diff:"The two passwords are different.", short:"Use at least 8 characters.", spaces:"The password cannot start or end with a space.", needrun:"Start ARTEX to change the password.", passok:"Password changed.",
+    settings:"Settings", ai:"Artificial intelligence", aid:"Used while no profile is active in the console under System > LLM.",
+    provider:"Provider", choose:"Choose", openai:"OpenAI or compatible", key:"API key", keyset:"Saved. Type to replace it", keynew:"Paste the key here",
+    model:"Model", modeld:"Optional. Blank uses the default.", url:"Server address", urld:"Optional. Only for compatible servers.", needprov:"Choose the provider for this key.",
+    phone:"On this phone", auto:"Start with the phone", autod:"ARTEX starts by itself after a restart.", wake:"Work with the screen off", waked:"Keeps tasks going, but uses more battery.",
+    mem:"Memory limit", memnow:"{b} MB free now.", nolimit:"No limit", save:"Save", saved:"Settings saved.", savedre:"Settings saved. Restarting ARTEX to apply them.",
+    repair:"Reinstall the programs", repaird:"Use it if ARTEX stops working. Downloads everything again and keeps your data.", repairb:"Reinstall", sure:"Tap again to confirm",
+    logs:"Logs", logsd:"Useful when something goes wrong. Check for private data before sharing.", refresh:"Refresh", empty:"Nothing here yet.",
+    failed:"It did not work: {a}", nobrowser:"No browser found. Install one to open the console."
+  },
+  pt: {
+    nhome:"Início", npass:"Senha", nset:"Ajustes", nlogs:"Registros",
+    loading:"Verificando…", loadingd:"Aceite o pedido de root, se aparecer.",
+    noroot:"Falta o acesso root", norootd:"Permita o ARTEX em Magisk > Superusuário e tente de novo.",
+    reboot:"Reinicie o celular", rebootd:"O módulo só é instalado ou atualizado depois de reiniciar.",
+    not_installed:"Ainda não instalado", not_installedd:"Falta uma etapa, com cerca de 1 GB para baixar.",
+    installing:"Instalando…", installingd:"Você pode sair do app. Fique no Wi-Fi e deixe o celular carregando.",
+    starting:"Iniciando…", startingd:"Pode levar um minuto.", stopping:"Parando…", stoppingd:"Salvando os dados antes.",
+    running:"Funcionando", runningd:"Abra o console para criar uma tarefa. O usuário é ARTEX.", stopped:"Parado", stoppedd:"Seus dados estão guardados.",
+    mem1:"Usando {a} MB. O celular tem {b} MB livres.", mem0:"O celular tem {b} MB livres.",
+    p0:"Preparando o Debian", p1:"Etapa 1 de 5: programas básicos", p2:"Etapa 2 de 5: Node.js", p3:"Etapa 3 de 5: controle do navegador", p4:"Etapa 4 de 5: Chromium", p5:"Etapa 5 de 5: ajustes finais",
+    open:"Abrir console", start:"Iniciar", stop:"Parar", restart:"Reiniciar", retry:"Tentar de novo", install:"Instalar",
+    s1:"Instalar", s1d:"Baixa os programas de que o ARTEX precisa. Se parar no meio, continua de onde estava.",
+    s2:"Criar sua senha", s2d:"O celular criou uma senha aleatória. Troque pela sua ou fique com ela.", s2b:"Criar senha", s2k:"Ficar com a aleatória",
+    s3:"Conectar uma IA", s3d:"O ARTEX precisa da chave de um provedor de IA. Você também pode fazer isso no console.", s3b:"Conectar IA", s3k:"Já fiz no console",
+    access:"Senha", accessd:"Para entrar no console, o usuário é ARTEX.",
+    gen:"Senha atual", gend:"Criada por este celular. Se você a trocou dentro do console, esta não vale mais.",
+    reveal:"Mostrar", hide:"Esconder", copy:"Copiar", copied:"Copiado.",
+    newpass:"Nova senha", newpassd:"Use pelo menos 8 caracteres. O ARTEX não a guarda de forma legível, então anote.",
+    pass:"Senha", pass2:"Repita a senha", show:"Mostrar o que digito", savepass:"Salvar senha", random:"Criar senha aleatória",
+    diff:"As duas senhas estão diferentes.", short:"Use pelo menos 8 caracteres.", spaces:"A senha não pode começar nem terminar com espaço.", needrun:"Inicie o ARTEX para trocar a senha.", passok:"Senha alterada.",
+    settings:"Ajustes", ai:"Inteligência artificial", aid:"Vale enquanto não houver um perfil ativo no console, em System > LLM.",
+    provider:"Provedor", choose:"Escolha", openai:"OpenAI ou compatível", key:"Chave de API", keyset:"Salva. Digite para trocar", keynew:"Cole a chave aqui",
+    model:"Modelo", modeld:"Opcional. Em branco, usa o padrão.", url:"Endereço do servidor", urld:"Opcional. Só para servidores compatíveis.", needprov:"Escolha o provedor desta chave.",
+    phone:"Neste celular", auto:"Iniciar com o celular", autod:"O ARTEX inicia sozinho depois de reiniciar.", wake:"Trabalhar com a tela apagada", waked:"As tarefas não param, mas gasta mais bateria.",
+    mem:"Limite de memória", memnow:"{b} MB livres agora.", nolimit:"Sem limite", save:"Salvar", saved:"Ajustes salvos.", savedre:"Ajustes salvos. Reiniciando o ARTEX para aplicar.",
+    repair:"Reinstalar os programas", repaird:"Use se o ARTEX parar de funcionar. Baixa tudo de novo e mantém seus dados.", repairb:"Reinstalar", sure:"Toque de novo para confirmar",
+    logs:"Registros", logsd:"Ajudam quando algo dá errado. Confira se há dados privados antes de compartilhar.", refresh:"Atualizar", empty:"Ainda não há nada aqui.",
+    failed:"Não funcionou: {a}", nobrowser:"Nenhum navegador encontrado. Instale um para abrir o console."
+  }
+};
+var lang = /^pt/i.test(navigator.language) ? "pt" : "en", T = TEXT[lang];
+document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+function $(id) { return document.getElementById(id); }
+function fill(text, values) { return text.replace(/\{(\w)\}/g, function (_, k) { return values[k]; }); }
+function show(id, on) { $(id).hidden = !on; }
+Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (el) { el.textContent = T[el.getAttribute("data-t")]; });
+
+/* ---- Native bridge: one callback per request ---- */
+var waiting = {}, nextId = 1;
+function run(command, input) {
+  return new Promise(function (resolve) {
+    var id = nextId++;
+    waiting[id] = resolve;
+    ArtexNative.call(id, command, input || "");
+  });
+}
+window.artexReply = function (id, code, output) {
+  var resolve = waiting[id];
+  delete waiting[id];
+  if (resolve) resolve({ code: code, output: output });
+};
+/* The scripts answer in English behind a "[artex]" prefix; keep the last line. */
+function reason(output) {
+  var lines = output.trim().split("\n");
+  return translate(lines[lines.length - 1].replace(/^\[artex\] (ERROR: )?/, "") || "?");
+}
+var REASONS = [
+  [/^port (\d+) is already used/, "a porta $1 já está em uso por outro programa."],
+  [/^setup stopped before/, "a instalação parou antes do fim. Confira o Wi-Fi e toque em Instalar para continuar."],
+  [/no System V IPC/, "este kernel não tem um recurso exigido pelo PostgreSQL (SysV IPC)."],
+  [/^ARTEX did not become ready/, "o ARTEX não respondeu a tempo. Veja os Registros."],
+  [/^another operation|^a setup is already/, "outra operação ainda está em andamento."],
+  [/^the password was not changed/, "a senha não foi alterada."],
+  [/^the password is too long/, "a senha é longa demais."],
+  [/^the password has invalid/, "a senha tem caracteres inválidos."],
+  [/^the API key has invalid/, "a chave de API tem caracteres inválidos."],
+  [/^the model name has invalid/, "o nome do modelo tem caracteres inválidos."],
+  [/^the address/, "o endereço deve começar com http:// ou https:// e não ter espaços."]
+];
+function translate(text) {
+  for (var i = 0; lang === "pt" && i < REASONS.length; i++) {
+    var found = REASONS[i][0].exec(text);
+    if (found) return REASONS[i][1].replace("$1", found[1]);
+  }
+  return text;
+}
+function notice(text, ok) {
+  $("notice").textContent = text;
+  $("notice").className = ok ? "notice ok" : "notice";
+  show("notice", !!text);
+  if (text) window.scrollTo(0, 0);
+}
+
+function skipped(name) { return localStorage.getItem("skip-" + name) === "1"; }
+
+/* ---- Status ---- */
+var status = null, state = "loading", timer = 0, visible = true, polling = false, formLoaded = false, shownError = "";
+var BUSY = ["installing", "starting", "stopping"];
+function poll() {
+  clearTimeout(timer);
+  if (polling || !visible) return;
+  polling = true;
+  run("ui-status").then(function (r) {
+    polling = false;
+    if (r.code === 0) {
+      try { status = JSON.parse(r.output); state = status.state; } catch (e) { status = null; state = "noroot"; }
+    } else {
+      status = null;
+      /* 90: no module yet. 2: an older module that does not know this command. */
+      state = r.code === 90 || r.code === 2 ? "reboot" : "noroot";
+    }
+    render();
+    if (status) timer = setTimeout(poll, BUSY.indexOf(state) >= 0 ? 2000 : 8000);
+  });
+}
+window.artexVisible = function (on) { visible = on; if (on) poll(); };
+
+function mark(id, done, now) {
+  var el = $(id);
+  el.className = "step " + (done ? "done" : now ? "now" : "later");
+  el.querySelector(".mark").textContent = done ? "✓" : { "s-install": 1, "s-password": 2, "s-ai": 3 }[id];
+  Array.prototype.forEach.call(el.querySelectorAll("button"), function (b) { b.hidden = !now; });
+}
+function render() {
+  var running = state === "running", busy = BUSY.indexOf(state) >= 0, installed = !!status && state !== "not_installed" && state !== "installing";
+  $("version").textContent = status ? status.version.replace(/-[0-9a-f]{12}$/, "") : "";
+  $("title").textContent = T[state];
+  $("dot").className = "dot" + (running ? " on" : busy ? " busy" : "");
+  var detail = T[state + "d"];
+  if (status && (running || state === "stopped")) {
+    detail += " " + fill(running && status.memory_mb !== null ? T.mem1 : T.mem0, { a: status.memory_mb, b: status.available_mb });
+  }
+  $("detail").textContent = detail;
+  show("progress", state === "installing");
+  if (state === "installing") {
+    $("fill").style.width = [4, 10, 40, 50, 60, 90][status.step] + "%";
+    $("progress-text").textContent = T["p" + status.step];
+  }
+  show("open", running);
+  show("controls", running);
+  show("start", state === "stopped");
+  show("retry", state === "noroot");
+  var passwordDone = installed && (!status.generated_password || skipped("password")), aiDone = installed && (status.key_set || skipped("ai"));
+  show("guide", !!status && !(installed && passwordDone && aiDone));
+  if (status) {
+    mark("s-install", installed, state === "not_installed");
+    mark("s-password", passwordDone, running && !passwordDone);
+    mark("s-ai", aiDone, installed && !busy && !aiDone);
+  }
+  show("generated", !!status && status.generated_password);
+  $("save-password").disabled = $("random").disabled = !running;
+  $("save-settings").disabled = !status || busy;
+  $("rebuild").disabled = !status || busy;
+  if (status) {
+    $("memory-now").textContent = fill(T.memnow, { b: status.available_mb });
+    if (!formLoaded) loadForm();
+    if (status.error && !busy && status.error !== shownError) { shownError = status.error; notice(fill(T.failed, { a: translate(status.error) })); }
+    if (busy) shownError = "";
+  }
+}
+
+/* ---- Actions ---- */
+function operation(name) {
+  notice("");
+  clearTimeout(timer);
+  run("do " + name).then(function (r) {
+    if (r.code !== 0) notice(fill(T.failed, { a: reason(r.output) }));
+    poll();
+  });
+}
+["start", "stop", "restart"].forEach(function (name) { $(name).onclick = function () { operation(name); }; });
+$("install").onclick = function () { operation("setup"); };
+$("retry").onclick = function () { state = "loading"; render(); poll(); };
+$("open").onclick = function () { ArtexNative.openConsole(); };
+window.artexNoBrowser = function () { notice(T.nobrowser); };
+$("go-password").onclick = function () { page("access"); };
+$("keep-password").onclick = function () { localStorage.setItem("skip-password", "1"); page("access"); render(); };
+$("keep-ai").onclick = function () { localStorage.setItem("skip-ai", "1"); render(); };
+$("go-ai").onclick = function () { page("settings"); };
+var armed = 0;
+$("rebuild").onclick = function () {
+  if (!armed) {
+    $("rebuild").textContent = T.sure;
+    armed = setTimeout(function () { armed = 0; $("rebuild").textContent = T.repairb; }, 5000);
+    return;
+  }
+  clearTimeout(armed); armed = 0; $("rebuild").textContent = T.repairb;
+  page("home"); operation("rebuild");
+};
+
+/* ---- Password ---- */
+function hideSecret() { $("secret").textContent = ""; show("secret", false); $("reveal").textContent = T.reveal; }
+$("reveal").onclick = function () {
+  if (!$("secret").hidden) return hideSecret();
+  run("ui-password").then(function (r) { $("secret").textContent = r.output.trim(); show("secret", true); $("reveal").textContent = T.hide; });
+};
+$("copy").onclick = function () { run("ui-password").then(function (r) { ArtexNative.copy(r.output.trim()); notice(T.copied, true); }); };
+$("show").onchange = function () { $("p1").type = $("p2").type = this.checked ? "text" : "password"; };
+function passwordResult(r, after) {
+  $("save-password").disabled = $("random").disabled = false;
+  if (r.code === 0) { $("p1").value = $("p2").value = ""; hideSecret(); notice(T.passok, true); if (after) after(); }
+  else notice(fill(T.failed, { a: reason(r.output) }));
+  poll();
+}
+$("password-form").onsubmit = function (event) {
+  event.preventDefault();
+  var a = $("p1").value;
+  if (state !== "running") return notice(T.needrun);
+  if (Array.from(a).length < 8) return notice(T.short);
+  if (a !== a.trim()) return notice(T.spaces);
+  if (a !== $("p2").value) return notice(T.diff);
+  $("save-password").disabled = $("random").disabled = true;
+  run("set-password", a + "\n").then(function (r) { passwordResult(r); });
+};
+$("random").onclick = function () {
+  $("save-password").disabled = $("random").disabled = true;
+  run("reset-password").then(function (r) { passwordResult(r, function () { show("generated", true); $("reveal").onclick(); }); });
+};
+
+/* ---- Settings ---- */
+var KEYS = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", "openai-responses": "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
+function keyHint() { $("key").placeholder = status.key_set && $("provider").value === status.provider ? T.keyset : T.keynew; }
+$("provider").onchange = function () { if (status) keyHint(); };
+function loadForm() {
+  formLoaded = true;
+  $("provider").value = status.provider;
+  $("model").value = status.model;
+  $("url").value = status.base_url;
+  $("autostart").checked = status.autostart;
+  $("wakelock").checked = status.wakelock;
+  if (!$("memory").querySelector('option[value="' + status.memory_limit_mb + '"]')) {
+    var extra = document.createElement("option");
+    extra.value = status.memory_limit_mb; extra.textContent = status.memory_limit_mb + " MB";
+    $("memory").appendChild(extra);
+  }
+  $("memory").value = status.memory_limit_mb;
+  keyHint();
+}
+$("settings-form").onsubmit = function (event) {
+  event.preventDefault();
+  var provider = $("provider").value, key = $("key").value.trim();
+  if (key && !provider) return notice(T.needprov);
+  var lines = [
+    "ARTEX_LLM_PROVIDER=" + provider, "ARTEX_LLM_MODEL=" + $("model").value.trim(), "ARTEX_LLM_BASE_URL=" + $("url").value.trim(),
+    "AUTOSTART=" + ($("autostart").checked ? 1 : 0), "WAKELOCK=" + ($("wakelock").checked ? 1 : 0), "MEMORY_LIMIT_MB=" + $("memory").value
+  ];
+  if (key) lines.push(KEYS[provider] + "=" + key);
+  $("save-settings").disabled = true;
+  run("set", lines.join("\n") + "\n").then(function (r) {
+    if (r.code !== 0) { $("save-settings").disabled = false; return notice(fill(T.failed, { a: reason(r.output) })); }
+    $("key").value = ""; formLoaded = false;
+    if (state === "running") { page("home"); operation("restart"); notice(T.savedre, true); }
+    else { notice(T.saved, true); poll(); }
+  });
+};
+
+/* ---- Logs and navigation ---- */
+function loadLogs() { run("ui-logs").then(function (r) { $("log-text").textContent = r.output.trim() || T.empty; }); }
+$("refresh").onclick = loadLogs;
+$("copy-logs").onclick = function () { ArtexNative.copy($("log-text").textContent); notice(T.copied, true); };
+function page(name) {
+  ["home", "access", "settings", "logs"].forEach(function (id) { show(id, id === name); });
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+    if (b.getAttribute("data-page") === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  notice(""); hideSecret();
+  if (name === "logs") loadLogs();
+  window.scrollTo(0, 0);
+}
+Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.onclick = function () { page(b.getAttribute("data-page")); }; });
+page("home"); render(); poll();
+})();
+</script>
+</body>
+</html>

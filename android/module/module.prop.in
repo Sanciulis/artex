@@ -3,4 +3,4 @@ name=FailSafe ARTEX
 version=@VERSION@
 versionCode=@VERSION_CODE@
 author=Sanciulis
-description=Runs ARTEX, PostgreSQL and its toolchain in a private Debian chroot. After the reboot, tap Action to finish the setup.
+description=Runs ARTEX, PostgreSQL and its toolchain in a private Debian chroot. After the reboot, open the ARTEX app to finish the setup.

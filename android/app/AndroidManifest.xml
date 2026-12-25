@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No permissions on purpose: the app only talks to artexctl through su. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.sanciulis.artex"
+    android:versionCode="@VERSION_CODE@"
+    android:versionName="@VERSION@">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29" />
+    <application android:label="ARTEX" android:icon="@mipmap/icon" android:allowBackup="false"
+        android:theme="@style/App">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

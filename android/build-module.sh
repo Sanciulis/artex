@@ -5,7 +5,7 @@
 #   ARTEX_SKIP_FRONTEND=1 ...          Reuse web/out from an earlier build
 #   ARTEX_ANDROID_ARCH=amd64 ...       x86-64 payload, only to test the scripts on a PC
 #
-# Needs Go, Node 22, curl, jq and zip. No Docker: the Debian base is one pinned
+# Needs Go, Node 22, curl, jq, zip and the packages listed in build-app.sh. No Docker: the Debian base is one pinned
 # layer of the official image, fetched from the registry and checked by digest.
 set -euo pipefail
 
@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 root=$PWD
 arch=${ARTEX_ANDROID_ARCH:-arm64}
 version=${ARTEX_BUILD_VERSION:-v0.3.32-failsafe.3}
-module_version_code=1
+module_version_code=2
 out=$root/dist/android
 stage=$out/stage-$arch
 
@@ -47,6 +47,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -buildvcs=false -tags e
   -ldflags="-s -w -buildid= -X main.version=$version" -o "$stage/payload/artex" ./cmd/artex
 cp start.sh reset-password.sh "$stage/payload/"
 cp -R skills "$stage/payload/skills"
+android/build-app.sh "$stage/payload/artex.apk" "$version" "$module_version_code"
 # Never ship a developer's local install of the skill runtime.
 find "$stage/payload/skills" -name node_modules -prune -exec rm -rf {} +
 

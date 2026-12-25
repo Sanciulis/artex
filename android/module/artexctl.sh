@@ -84,6 +84,21 @@ EOF
   mv "$ENV_FILE.tmp" "$ENV_FILE" || die "could not write $ENV_FILE"
 }
 
+# Rewrites KEY=value in place, keeping comments and order.
+save_setting() {
+  local line done_=0
+  (
+    umask 077
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in
+        "$1="*) [ $done_ = 1 ] || printf '%s=%s\n' "$1" "$2"; done_=1 ;;
+        *) printf '%s\n' "$line" ;;
+      esac
+    done < "$ENV_FILE" > "$ENV_FILE.tmp"
+    [ $done_ = 1 ] || printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE.tmp"
+  ) && mv "$ENV_FILE.tmp" "$ENV_FILE" || die "could not update $ENV_FILE"
+}
+
 # PID, seen from Android, of the first process inside the chroot.
 init_pid() {
   local pid
@@ -319,6 +334,10 @@ cmd_start() {
   mkdir -p "$RUN" "$LOGS" "$STATE/data" "$STATE/keys" "$STATE/skills" "$STATE/postgres"
   rm -f "$PIDFILE"
   write_default_env
+  # A new database must never start without a password to claim the console with.
+  if [ ! -s "$STATE/postgres/data/PG_VERSION" ] && [ -z "$(setting CONSOLE_PASSWORD '')" ]; then
+    save_setting CONSOLE_PASSWORD "$(random_word 20)"
+  fi
   write_resolv_conf
   sync_app
   rotate_log
@@ -380,16 +399,155 @@ in_guest() {
     HOME=/root LANG=C.UTF-8 TERM="${TERM:-xterm}" "$BB" chroot "$ROOTFS" "$@"
 }
 
+# Changes the console password of the running ARTEX.
+change_password() {
+  init_pid >/dev/null || die "start ARTEX first: su -c artexctl start"
+  # Secrets go through stdin, not argv.
+  { setting POSTGRES_PASSWORD ''; printf '%s\n' "$1"; } |
+    in_guest /bin/bash /opt/artex-guest/reset-password.sh || die "the password was not changed"
+}
+
 cmd_reset_password() {
   local new
-  init_pid >/dev/null || die "start ARTEX first: su -c artexctl start"
   new=$(random_word 20)
-  # Secrets go through stdin, not argv.
-  { setting POSTGRES_PASSWORD ''; echo "$new"; } |
-    in_guest /bin/bash /opt/artex-guest/reset-password.sh || die "the password was not changed"
-  (umask 077; sed "s/^CONSOLE_PASSWORD=.*/CONSOLE_PASSWORD=$new/" "$ENV_FILE" > "$ENV_FILE.tmp") &&
-    mv "$ENV_FILE.tmp" "$ENV_FILE" || die "password changed to $new, but $ENV_FILE was not updated"
+  change_password "$new"
+  save_setting CONSOLE_PASSWORD "$new"
   say "New console password: $new"
+}
+
+# Sets the password read from stdin. A chosen password is not stored on the phone.
+cmd_set_password() {
+  local new
+  IFS= read -r new
+  case "$new" in
+    ' '*|*' ') die "the password cannot start or end with a space" ;;
+  esac
+  [ "$(printf '%s' "$new" | tr -d '\000-\037\177' | wc -c)" = "$(printf '%s' "$new" | wc -c)" ] ||
+    die "the password has invalid characters"
+  [ "${#new}" -ge 8 ] || die "the password needs at least 8 characters"
+  [ "$(printf '%s' "$new" | wc -c)" -le 72 ] || die "the password is too long"
+  change_password "$new"
+  save_setting CONSOLE_PASSWORD ''
+  say "Console password changed"
+}
+
+# Reads KEY=value lines from stdin. Everything is checked before anything is saved.
+cmd_set() {
+  local input line key value
+  [ -f "$ENV_FILE" ] || { mkdir -p "$BASE" && chmod 700 "$BASE" && write_default_env; }
+  input=$(cat)
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    key=${line%%=*}
+    value=${line#*=}
+    case "$key" in
+      AUTOSTART|WAKELOCK) case "$value" in 0|1) ;; *) die "$key must be 0 or 1" ;; esac ;;
+      MEMORY_LIMIT_MB)
+        case "$value" in ''|*[!0-9]*) die "the memory limit must be a number" ;; esac
+        [ "$value" = 0 ] || { [ "$value" -ge 1024 ] && [ "$value" -le 65536 ]; } || die "the memory limit must be 0 or at least 1024 MiB"
+        ;;
+      ARTEX_LLM_PROVIDER)
+        case "$value" in ''|anthropic|openai|openai-responses|gemini) ;; *) die "unknown provider" ;; esac ;;
+      ARTEX_LLM_MODEL) case "$value" in *[!A-Za-z0-9._:/@+-]*) die "the model name has invalid characters" ;; esac ;;
+      ARTEX_LLM_BASE_URL)
+        case "$value" in
+          *[!A-Za-z0-9._:/@%?=\&~+-]*) die "the address has invalid characters" ;;
+          ''|http://?*|https://?*) ;;
+          *) die "the address must start with http:// or https://" ;;
+        esac ;;
+      ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY)
+        case "$value" in *[!A-Za-z0-9._:/+=~-]*) die "the API key has invalid characters" ;; esac ;;
+      *) die "this setting cannot be changed here: $key" ;;
+    esac
+  done <<EOF
+$input
+EOF
+  while IFS= read -r line; do
+    [ -n "$line" ] && save_setting "${line%%=*}" "${line#*=}"
+  done <<EOF
+$input
+EOF
+  say "Settings saved"
+}
+
+# ---- Interface for the companion app ---------------------------------------
+
+op_running() {
+  local pid
+  pid=$(cat "$RUN/op.pid" 2>/dev/null) || return 1
+  [ -r "/proc/$pid/cmdline" ] && tr '\000' ' ' 2>/dev/null < "/proc/$pid/cmdline" | grep -q ' __op '
+}
+
+# Starts a long operation that outlives the app, and returns at once.
+cmd_do() {
+  local i=0
+  case "${1:-}" in setup|rebuild|start|stop|restart) ;; *) die "unknown operation" ;; esac
+  op_running && die "another operation is still running"
+  mkdir -p "$RUN" "$LOGS"
+  chmod 700 "$BASE" "$RUN" "$LOGS"
+  rm -f "$RUN/op.pid" "$RUN/op.error"
+  "$BB" setsid "$BB" sh "$MODDIR/artexctl.sh" __op "$1" > /dev/null 2>&1 < /dev/null &
+  while [ $i -lt 20 ] && [ ! -s "$RUN/op.pid" ]; do sleep 0.1; i=$((i + 1)); done
+  say "started: $1"
+}
+
+run_op() {
+  local op=$1 command=$1 log=$LOGS/operation.log
+  [ "$op" = rebuild ] && command="setup --rebuild"
+  echo "$op" > "$RUN/op.name"
+  : > "$log"
+  echo $$ > "$RUN/op.pid"
+  # The download would stall if the phone went to sleep.
+  case "$op" in setup|rebuild) echo artex-setup > /sys/power/wake_lock 2>/dev/null ;; esac
+  # shellcheck disable=SC2086
+  if ! "$BB" sh "$MODDIR/artexctl.sh" $command > "$log" 2>&1; then
+    { grep 'ERROR' "$log" || tail -n 1 "$log"; } | tail -n 1 | sed 's/^\[[a-z-]*\] ERROR: //' > "$RUN/op.error"
+  fi
+  case "$op" in setup|rebuild) echo artex-setup > /sys/power/wake_unlock 2>/dev/null ;; esac
+  rm -f "$RUN/op.pid"
+}
+
+json() { printf '"%s"' "$(printf '%s' "$1" | tr -d '"\\\000-\037')"; }
+json_bool() { if "$@" >/dev/null 2>&1; then printf true; else printf false; fi; }
+
+runtime_current() { [ "$(cat "$ROOTFS/.artex-runtime" 2>/dev/null)" = "$(cat "$MODDIR/payload/RUNTIME")" ]; }
+
+cmd_ui_status() {
+  local state op='' step=0 key provider usage='' setup_pid
+  setup_pid=$(cat "$RUN/setup.lock/pid" 2>/dev/null)
+  if op_running; then
+    op=$(cat "$RUN/op.name" 2>/dev/null)
+    step=$(sed -n 's/^== \([0-9]\)\/5 .*/\1/p' "$LOGS/operation.log" 2>/dev/null | tail -n 1)
+  fi
+  if { [ "$op" = setup ] || [ "$op" = rebuild ]; } && ! grep -q 'Setup complete' "$LOGS/operation.log"; then state=installing
+  elif [ -z "$op" ] && [ -n "$setup_pid" ] && kill -0 "$setup_pid" 2>/dev/null; then state=installing
+  elif [ "$op" = stop ]; then state=stopping
+  elif ! runtime_current; then state=not_installed
+  elif [ -n "$op" ]; then state=starting
+  elif init_pid >/dev/null; then if healthy; then state=running; else state=starting; fi
+  else state=stopped; fi
+
+  provider=$(setting ARTEX_LLM_PROVIDER '')
+  case "$provider" in
+    openai*) key=OPENAI_API_KEY ;; gemini) key=GEMINI_API_KEY ;; *) key=ANTHROPIC_API_KEY ;;
+  esac
+  [ "$state" = running ] && [ -r /dev/memcg/artex/memory.usage_in_bytes ] &&
+    usage=$(($(cat /dev/memcg/artex/memory.usage_in_bytes) / 1048576))
+  printf '{"version":%s,"state":%s,"step":%s,"error":%s,' "$(json "$(cat "$MODDIR/payload/VERSION")")" \
+    "$(json "$state")" "${step:-0}" "$(json "$(cat "$RUN/op.error" 2>/dev/null)")"
+  printf '"memory_mb":%s,"available_mb":%s,"free_gb":%s,' "${usage:-null}" \
+    "$(($(grep '^MemAvailable:' /proc/meminfo | tr -s ' ' | cut -d' ' -f2) / 1024))" \
+    "$(($(df -k "${BASE%/*}" | tail -n 1 | tr -s ' ' | cut -d' ' -f4) / 1048576))"
+  printf '"generated_password":%s,"key_set":%s,"provider":%s,"model":%s,"base_url":%s,' \
+    "$(json_bool [ -n "$(setting CONSOLE_PASSWORD '')" ])" "$(json_bool [ -n "$(setting $key '')" ])" \
+    "$(json "$provider")" "$(json "$(setting ARTEX_LLM_MODEL '')")" "$(json "$(setting ARTEX_LLM_BASE_URL '')")"
+  printf '"autostart":%s,"wakelock":%s,"memory_limit_mb":%s}\n' "$(json_bool [ "$(setting AUTOSTART 1)" = 1 ])" \
+    "$(json_bool [ "$(setting WAKELOCK 0)" = 1 ])" "$(json "$(setting MEMORY_LIMIT_MB 2560)")"
+}
+
+cmd_ui_logs() {
+  if op_running || [ -s "$RUN/op.error" ]; then tail -n 150 "$LOGS/operation.log" 2>/dev/null
+  else tail -n 300 "$LOG" 2>/dev/null; fi
 }
 
 cmd_action() {
@@ -410,6 +568,8 @@ Usage: artexctl COMMAND
   logs [-f]          show the log
   password           show the console password generated on this phone
   reset-password     set a new random console password
+  set-password       set the console password read from stdin
+  set                change settings, read from stdin as KEY=value lines
   shell              open a shell inside the chroot
 Settings: /data/artex/artex.env
 EOF
@@ -424,19 +584,26 @@ case "${1:-status}" in
   logs) if [ "${2:-}" = -f ]; then tail -n 50 -f "$LOG"; else tail -n 200 "$LOG"; fi ;;
   password)
     say "user: ARTEX"
-    say "password: $(setting CONSOLE_PASSWORD 'not created yet')"
+    say "password: $(setting CONSOLE_PASSWORD '(chosen by you, or not created yet)')"
     say "If you changed it in the console, this is the old one."
     ;;
   reset-password) cmd_reset_password ;;
+  set-password) cmd_set_password ;;
+  set) cmd_set ;;
+  do) cmd_do "${2:-}" ;;
+  ui-status) cmd_ui_status ;;
+  ui-logs) cmd_ui_logs ;;
+  ui-password) setting CONSOLE_PASSWORD '' ;;
   shell) in_guest /bin/bash -l ;;
   action) cmd_action ;;
   boot)
     # A lock left by a setup that the reboot interrupted is stale by definition.
-    rm -rf "$RUN/setup.lock" "$PIDFILE"
+    rm -rf "$RUN/setup.lock" "$PIDFILE" "$RUN/op.pid" "$RUN/op.error"
     [ -f "$ROOTFS/.artex-runtime" ] && [ "$(setting AUTOSTART 1)" = 1 ] && cmd_start >> "$LOGS/boot.log" 2>&1
     ;;
   __ns) ns_main "$2" ;;
   __supervise) supervise ;;
+  __op) run_op "$2" ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
 esac

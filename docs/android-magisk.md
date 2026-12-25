@@ -4,7 +4,7 @@
 `Dockerfile.safe` in a private Debian chroot. Docker is not needed.
 
 > **Experimental.** The life cycle is tested on x86-64 Linux with
-> `android/test-module.sh`. It has not been confirmed on a phone yet.
+> `android/test-module.sh`, and the app's page in a desktop browser. It has not been confirmed on a phone yet.
 
 ## Requirements
 
@@ -17,15 +17,21 @@
 
 ## Install
 
-1. Flash the zip in Magisk and reboot.
-2. On Wi-Fi, open **Modules > ARTEX > Action**, or run `su -c artexctl setup`.
-   If it stops halfway, run it again: it continues.
-3. Read the generated password with `su -c artexctl password`.
-4. Open <http://127.0.0.1:8787> on the phone and sign in as `ARTEX`.
-5. Configure a model under **System > LLM** and click **Set active**.
+1. Flash the zip in Magisk and reboot. This also installs the **ARTEX** app.
+2. On Wi-Fi, open the app and grant it root.
+3. Follow its three steps: **Install** (it continues where it stopped if it is
+   interrupted), **Create your password** and **Connect an AI**.
+4. Tap **Open console** and sign in as `ARTEX`.
+
+The app also starts, stops and restarts ARTEX, changes the settings and shows the
+logs. It is in English and Portuguese, requests no Android permissions, and can run
+only a fixed list of `artexctl` commands.
+
+The same is available in a terminal: `su -c "artexctl setup"`, then
+`su -c "artexctl password"`.
 
 `su -c artexctl help` lists the other commands (`start`, `stop`, `status`,
-`logs -f`, `shell`, `reset-password`, `setup --rebuild`).
+`logs -f`, `shell`, `set-password`, `reset-password`, `setup --rebuild`).
 
 ## Files
 
@@ -67,10 +73,11 @@ This is weaker than a separate machine. Do not use a phone with sensitive data.
 ## Build
 
 ```bash
-android/build-module.sh   # needs Go, Node 22, curl, jq and zip
+android/build-module.sh   # needs Go, Node 22, curl, jq, zip and the packages listed in build-app.sh
 ```
 
-The zip lands in `dist/android/`. The Debian base layer, Node.js and the Playwright
+The zip lands in `dist/android/`. Without `ARTEX_ANDROID_KEYSTORE`, the app is signed
+with a throwaway key, so each new build replaces it and Magisk asks for root again. The Debian base layer, Node.js and the Playwright
 packages are pinned; Debian packages come from the signed trixie repositories.
 
 To test the scripts on a PC:
@@ -78,4 +85,5 @@ To test the scripts on a PC:
 ```bash
 ARTEX_ANDROID_ARCH=amd64 android/build-module.sh
 sudo android/test-module.sh dist/android/stage-amd64
+node android/test-app.cjs
 ```

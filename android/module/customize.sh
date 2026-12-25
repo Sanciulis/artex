@@ -24,7 +24,17 @@ set_perm_recursive "$MODPATH/system/bin" 0 2000 0755 0755
 rm -rf "$MODPATH/META-INF"
 set_perm "$MODPATH/artexctl.sh" 0 0 0755
 
+# The companion app. A build signed with another key cannot replace the installed
+# one, so remove that first; the app keeps no data of its own.
+cp "$MODPATH/payload/artex.apk" /data/local/tmp/artex.apk
+if pm install -r /data/local/tmp/artex.apk >/dev/null 2>&1 ||
+  { pm uninstall io.github.sanciulis.artex; pm install /data/local/tmp/artex.apk; } >/dev/null 2>&1; then
+  ui_print "- ARTEX app installed"
+else
+  ui_print "! The app could not be installed now; it will be tried again after the reboot."
+  touch "$MODPATH/app.pending"
+fi
+rm -f /data/local/tmp/artex.apk
+
 ui_print "- Files installed. Existing ARTEX data, if any, was kept."
-ui_print "- 1. Reboot."
-ui_print "- 2. Connect to Wi-Fi and open Magisk > Modules > ARTEX > Action,"
-ui_print "     or run in a terminal: su -c artexctl setup"
+ui_print "- Reboot, connect to Wi-Fi and open the ARTEX app."

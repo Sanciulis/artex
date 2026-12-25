@@ -7,7 +7,7 @@
 #   sudo android/test-module.sh dist/android/stage-amd64 [WORKDIR]
 #
 # Downloads about 1 GB on the first run; pass the same WORKDIR to reuse it.
-# Needs root, a static BusyBox at /bin/busybox, curl, and ports 8787/8788 free.
+# Needs root, a static BusyBox at /bin/busybox, curl, jq, and ports 8787/8788 free.
 set -uo pipefail
 
 export ARTEX_BB=/bin/busybox ASH_STANDALONE=1
@@ -44,7 +44,13 @@ artex_status() { guest 'cat /proc/$(pgrep -x artex)/status' | tr -d '\t'; }
 trap 'ctl stop' EXIT
 
 mounts_before=$(wc -l < /proc/mounts)
-check 'setup and first start' ctl setup
+ui() { ctl ui-status | jq -e "$1"; }
+wait_state() { for _ in $(seq "$2"); do ui ".state == \"$1\"" > /dev/null && return; sleep 1; done; ctl ui-status; return 1; }
+check 'app: status before the setup' ui '.state == "not_installed"'
+check 'app: setup runs in the background' ctl 'do' setup
+check 'app: a second operation is refused' not ctl 'do' start
+check 'app: setup is reported as running' ui '.state == "installing" or .state == "starting"'
+check 'setup and first start' wait_state running 280
 check 'console page is served' curl -fsS -m 10 http://127.0.0.1:8787/
 sleep 1
 first=$(password)
@@ -87,6 +93,29 @@ check 'reset-password' ctl reset-password
 check 'new password logs in' login "$(password)"
 refute 'old password stops working' login "$first"
 
+chosen=$'a "quoted" \\ p\xc3\xa1ss $1 & 100%'
+json_login() { jq -n --arg p "$1" '{username: "ARTEX", password: $p}' | curl -fsS -m 10 -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:8787/api/auth/login; }
+set_password() { printf '%s\n' "$1" | ctl set-password; }
+settings() { printf '%s\n' "$@" | ctl set; }
+check 'app: chosen password is accepted' set_password "$chosen"
+check 'app: chosen password logs in' json_login "$chosen"
+check 'app: chosen password is not stored' [ -z "$(password)" ]
+check 'app: status reports a chosen password' ui '.generated_password == false'
+refute 'app: short password is refused' set_password short
+refute 'app: password ending in a space is refused' set_password 'password-1 '
+check 'app: settings are saved' settings MEMORY_LIMIT_MB=2048 AUTOSTART=0 ARTEX_LLM_PROVIDER=openai OPENAI_API_KEY=sk-test_1 'ARTEX_LLM_BASE_URL=http://127.0.0.1:9/v1?a=1&b=2'
+check 'app: status shows the settings, not the key' ui '.memory_limit_mb == "2048" and .autostart == false and .provider == "openai" and .key_set and .base_url == "http://127.0.0.1:9/v1?a=1&b=2" and (tostring | contains("sk-test") | not)'
+refute 'app: unknown setting is refused' settings POSTGRES_PASSWORD=x
+before=$(sha256sum < "$ARTEX_BASE/artex.env")
+# shellcheck disable=SC2016
+refute 'app: bad value is refused' settings AUTOSTART=1 'ARTEX_LLM_MODEL=$(id)'
+check 'app: a refused change saves nothing' [ "$before" = "$(sha256sum < "$ARTEX_BASE/artex.env")" ]
+check 'app: settings file stays private' [ "$(stat -c %a "$ARTEX_BASE/artex.env")" = 600 ]
+check 'app: restart' ctl 'do' restart
+check 'app: running after restart' wait_state running 60
+check 'app: ARTEX received the key' not grep -q 'no LLM provider' <<< "$(tail -n 12 "$ARTEX_BASE/logs/artex.log")"
+check 'app: chosen password survives a restart' json_login "$chosen"
+
 check 'stop before removal' ctl stop
 sed "s|/data/artex|$ARTEX_BASE|g" "$ARTEX_MODDIR/uninstall.sh" | "$ARTEX_BB" sh
 check 'uninstall removes the Debian system' [ ! -e "$ARTEX_BASE/rootfs" ]
@@ -95,7 +124,7 @@ check 'uninstall keeps added skills' [ -d "$ARTEX_BASE/state/skills/my-skill" ]
 
 if [ "${ARTEX_TEST_REINSTALL:-0}" = 1 ]; then
   check 'reinstall over kept data' ctl setup
-  check 'kept password logs in after reinstall' login "$(password)"
+  check 'kept password logs in after reinstall' json_login "$chosen"
 fi
 echo "failures: $failures"
 [ "$failures" -eq 0 ]

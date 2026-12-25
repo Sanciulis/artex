@@ -69,7 +69,7 @@ stop_postgres() {
 claim_console() {
   local code
   for _ in $(seq 600); do
-    code=$(printf '{"password":"%s"}' "${cfg[CONSOLE_PASSWORD]:-}" |
+    code=$(printf '%s' "${cfg[CONSOLE_PASSWORD]:-}" | jq -Rs '{password: .}' |
       curl -s -o /dev/null -w '%{http_code}' -m 10 -H 'Content-Type: application/json' \
         --data-binary @- http://127.0.0.1:8787/api/auth/init)
     case "$code" in
