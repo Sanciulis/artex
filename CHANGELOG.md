@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Experimental Magisk module (`android/`)**: runs ARTEX, PostgreSQL and the browser toolchain in a private Debian chroot on a rooted arm64 phone. See `docs/android-magisk.md`.
+
 ## [v0.3.32-failsafe.3] - 2026-12-09
 
 ### Security
