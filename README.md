@@ -276,6 +276,7 @@ ARTEX_PG_DSN=postgres://user:pass@127.0.0.1:5432/artex_test?sslmode=disable go t
 | [`audit/artex-v0.3.15-audit.md`](audit/artex-v0.3.15-audit.md) | Initial `v0.3.15` source audit and November 2026 implant analysis |
 | [`docs/oast.md`](docs/oast.md) | Configuring and using the opt-in HTTP OAST callback fabric |
 | [`docs/vulnerability-traffic-evidence.md`](docs/vulnerability-traffic-evidence.md) | How recorded HTTP evidence binds to findings and exports |
+| [`docs/android-magisk.md`](docs/android-magisk.md) | Experimental Magisk module: ARTEX in a Debian chroot on a rooted phone |
 | [`HTTP_USER_AGENT.md`](HTTP_USER_AGENT.md) | Outbound HTTP User-Agent randomization and `ARTEX_HTTP_USER_AGENT` override |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release-by-release changelog |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor workflow, testing requirements, and gatekeeper invariants |

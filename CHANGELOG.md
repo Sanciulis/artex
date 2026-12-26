@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Experimental Magisk module (`android/`)**: runs ARTEX, PostgreSQL and the browser toolchain in a private Debian chroot on a rooted arm64 phone. See `docs/android-magisk.md`.
+- **Local models in the Android app**: a "Local model" provider with a connection test that lists the server's models and checks tool calling and context size.
+- **AIs that already run on the phone**: the Android app finds OpenAI-compatible servers on local ports and offers them as the main AI or as the `phone_ai` tool of the agents.
+- **Central in the same Android module**: a build can bundle the separate Central project in its own compartment, with one app to start it, choose what other devices reach and use its FreeLLMAPI in ARTEX. Hermes and Minecraft pause while ARTEX runs; Ollama stays on for private questions and as a backup of the external AI in Central's chat.
+- **Announced rate limits**: when a router such as FreeLLMAPI answers 429 with the time its keys come back (`retryAtMs`), a task waits for it, up to 5 minutes at a time and 15 per request, instead of failing within seconds.
+- **`ARTEX_LLM_CONTEXT_K`**: sets the context window, in K tokens, of the LLM configured by environment variables. It was fixed at 200K, too large for most local models to be compacted in time.
+
 ## [v0.3.32-failsafe.3] - 2026-12-09
 
 ### Security

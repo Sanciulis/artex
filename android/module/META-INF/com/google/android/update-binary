@@ -1,0 +1,16 @@
+#!/sbin/sh
+# Standard Magisk entry point: hands over to the installed Magisk.
+umask 022
+OUTFD=$2
+ZIPFILE=$3
+export OUTFD ZIPFILE
+ui_print() { echo "$1"; }
+mount /data 2>/dev/null
+if [ ! -f /data/adb/magisk/util_functions.sh ]; then
+  ui_print "! Install Magisk 20.4 or newer first"
+  exit 1
+fi
+. /data/adb/magisk/util_functions.sh
+[ "$MAGISK_VER_CODE" -ge 20400 ] || { ui_print "! Install Magisk 20.4 or newer first"; exit 1; }
+install_module
+exit 0

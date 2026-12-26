@@ -270,8 +270,20 @@ func completeTaskLLM(ctx context.Context, taskID string, req llm.CompletionReque
 		// Same-provider safety-window retry: a non-streaming call either succeeds or fails as a
 		// whole, with no partially delivered output, so any transient failure can be retried verbatim.
 		retries, backoffOf := sameProviderRetryPolicy(selection.retry)
+		var waited time.Duration
 		for attempt := 0; ; attempt++ {
 			msg, sr, usage, callErr = selection.provider.Complete(ctx, req)
+			if ctx.Err() == nil && retries > 0 {
+				if wait, ok := rateLimitWait(callErr, time.Now(), waited); ok {
+					log.Printf("[task-llm] task %s rate limited, waiting %v for the provider", taskID, wait.Round(time.Second))
+					if sleepCtx(ctx, wait) {
+						break
+					}
+					waited += wait
+					attempt = -1 // an announced reset does not use up the retries
+					continue
+				}
+			}
 			if callErr != nil && ctx.Err() == nil &&
 				attempt < retries && isRetryableStreamError(callErr) {
 				backoff := backoffOf(attempt)
@@ -317,6 +329,7 @@ func streamTaskLLM(ctx context.Context, taskID string, req llm.CompletionRequest
 			var pending []llm.StreamEvent
 			var streamErr error
 			retries, backoffOf := sameProviderRetryPolicy(selection.retry)
+			var waited time.Duration
 			// Same-provider safety-window retry: a transient failure before committed (no output
 			// delivered to the caller yet) can be replayed verbatim without duplicating model output
 			// or tool execution. After committed, on ctx cancellation, or on a deterministic/quota
@@ -345,6 +358,17 @@ func streamTaskLLM(ctx context.Context, taskID string, req llm.CompletionRequest
 					}
 					if !yield(event, nil) {
 						return
+					}
+				}
+				if streamErr != nil && !committed && ctx.Err() == nil && retries > 0 {
+					if wait, ok := rateLimitWait(streamErr, time.Now(), waited); ok {
+						log.Printf("[task-llm] task %s rate limited, waiting %v for the provider", taskID, wait.Round(time.Second))
+						if sleepCtx(ctx, wait) {
+							break
+						}
+						waited += wait
+						attempt = -1 // an announced reset does not use up the retries
+						continue
 					}
 				}
 				if streamErr != nil && !committed && ctx.Err() == nil &&
