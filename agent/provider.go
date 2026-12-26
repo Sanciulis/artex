@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -157,6 +158,7 @@ func compactionConfig(windowTokens int) *compaction.Config {
 //	ARTEX_LLM_MODEL    = model id        (default: per provider)
 //	ARTEX_LLM_BASE_URL = endpoint        (optional)
 //	ARTEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
+//	ARTEX_LLM_CONTEXT_K = context window in K tokens (optional; for local models)
 //	ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY = credentials
 func FromEnv() (Config, bool) {
 	prov := os.Getenv("ARTEX_LLM_PROVIDER")
@@ -186,6 +188,10 @@ func FromEnv() (Config, bool) {
 		Proxy:   strings.TrimSpace(os.Getenv("ARTEX_LLM_PROXY")),
 		// Streaming by default; ARTEX_LLM_STREAM=false/0/off explicitly turns it off and uses non-streaming.
 		Stream: !isFalsy(os.Getenv("ARTEX_LLM_STREAM")),
+	}
+	// Invalid or negative values keep the default, as in the UI.
+	if k, err := strconv.Atoi(strings.TrimSpace(os.Getenv("ARTEX_LLM_CONTEXT_K"))); err == nil && k > 0 {
+		c.ContextWindowK = min(k, maxWindowK)
 	}
 	switch prov {
 	case "openai":

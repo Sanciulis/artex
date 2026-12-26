@@ -7,7 +7,8 @@
 #   sudo android/test-module.sh dist/android/stage-amd64 [WORKDIR]
 #
 # Downloads about 1 GB on the first run; pass the same WORKDIR to reuse it.
-# Needs root, a static BusyBox at /bin/busybox, curl, jq, and ports 8787/8788 free.
+# Needs root, a static BusyBox at /bin/busybox, curl, jq, python3, and ports
+# 8787, 8788 and 18434 free.
 set -uo pipefail
 
 export ARTEX_BB=/bin/busybox ASH_STANDALONE=1
@@ -41,7 +42,10 @@ denied() {
 }
 # shellcheck disable=SC2016
 artex_status() { guest 'cat /proc/$(pgrep -x artex)/status' | tr -d '\t'; }
-trap 'ctl stop' EXIT
+trap 'ctl stop; kill "$llm_pid"' EXIT
+llm_log=$(mktemp)
+python3 "$(dirname "$0")/test-llm-server.py" 18434 "$llm_log" &
+llm_pid=$!
 
 mounts_before=$(wc -l < /proc/mounts)
 ui() { ctl ui-status | jq -e "$1"; }
@@ -115,6 +119,31 @@ check 'app: restart' ctl 'do' restart
 check 'app: running after restart' wait_state running 60
 check 'app: ARTEX received the key' not grep -q 'no LLM provider' <<< "$(tail -n 12 "$ARTEX_BASE/logs/artex.log")"
 check 'app: chosen password survives a restart' json_login "$chosen"
+
+# A local model. The stored OpenAI key (sk-test_1) must never reach it.
+test_llm() { printf 'ARTEX_LLM_BASE_URL=%s\nARTEX_LLM_MODEL=%s\nARTEX_LLM_LOCAL_KEY=%s\n' "$1" "$2" "${4:-}" | ctl test-llm | jq -e "$3"; }
+local_url=http://127.0.0.1:18434/v1
+check 'local: a good model passes the test' test_llm $local_url good '.ok and .context == 65536'
+check 'local: a small context is reported' test_llm $local_url small '.ok and .context == 4096'
+check 'local: a model without tools is refused' test_llm $local_url chatty '.error == "no_tools"'
+check 'local: no model lists the models' test_llm $local_url '' '.error == "choose_model" and .models == ["good", "small", "chatty"]'
+check 'local: an unknown model is refused' test_llm $local_url other '.error == "refused" and (.detail | contains("not found"))'
+check 'local: a wrong address is reported' test_llm http://127.0.0.1:18435/v1 good '.error == "unreachable" and .detail != ""'
+check 'local: another kind of server is reported' test_llm http://127.0.0.1:8787/v1 good '.error == "not_compatible" or .error == "key"'
+check 'local: the test uses the key' test_llm $local_url good .ok my-key
+check 'local: the key arrived' grep -q '^good Bearer my-key 1 ' "$llm_log"
+refute 'local: a context below 32K is refused' settings ARTEX_LLM_CONTEXT_K=8
+check 'local: settings are saved' settings ARTEX_LLM_PROVIDER=local ARTEX_LLM_BASE_URL=$local_url ARTEX_LLM_MODEL=good ARTEX_LLM_CONTEXT_K=64
+check 'local: status' ui '.provider == "local" and .key_set and .context_k == "64"'
+check 'local: restart' ctl restart
+: > "$llm_log"
+token=$(json_login "$chosen" | jq -r .token)
+check 'local: a task is created' curl -fsS -m 20 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+  -d '{"name":"local","description":"fixture http://192.0.2.1/","goal":"check the model"}' http://127.0.0.1:8787/api/tasks
+planner_request() { for _ in $(seq 30); do awk '$4 > 20 {found=1} END {exit !found}' "$llm_log" && return; sleep 1; done; return 1; }
+check 'local: the planner reached the model with its tools' planner_request
+check 'local: only the placeholder key was sent' [ "$(cut -d' ' -f1-3 "$llm_log" | sort -u)" = 'good Bearer local' ]
+sed 's/^/      request: /' "$llm_log"
 
 check 'stop before removal' ctl stop
 sed "s|/data/artex|$ARTEX_BASE|g" "$ARTEX_MODDIR/uninstall.sh" | "$ARTEX_BB" sh

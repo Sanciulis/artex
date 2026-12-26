@@ -84,6 +84,20 @@ claim_console() {
 
 start_artex() {
   local key
+  # A local model speaks the OpenAI protocol. It has its own key setting, so that
+  # a real OpenAI key is never sent to it.
+  if [ "${cfg[ARTEX_LLM_PROVIDER]:-}" = local ]; then
+    cfg[ARTEX_LLM_PROVIDER]=openai
+    cfg[OPENAI_API_KEY]=${cfg[ARTEX_LLM_LOCAL_KEY]:-local}
+    if [ -z "${cfg[ARTEX_LLM_BASE_URL]:-}" ] || [ -z "${cfg[ARTEX_LLM_MODEL]:-}" ]; then
+      log "WARNING: the local model needs an address and a model name; ignoring it"
+      cfg[ARTEX_LLM_PROVIDER]=''
+      cfg[OPENAI_API_KEY]=''
+    fi
+  else
+    cfg[ARTEX_LLM_CONTEXT_K]=''
+  fi
+  unset 'cfg[ARTEX_LLM_LOCAL_KEY]'
   for key in "${!cfg[@]}"; do
     case "$key" in
       ARTEX_*|ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY)

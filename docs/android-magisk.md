@@ -33,6 +33,28 @@ The same is available in a terminal: `su -c "artexctl setup"`, then
 `su -c artexctl help` lists the other commands (`start`, `stop`, `status`,
 `logs -f`, `shell`, `set-password`, `reset-password`, `setup --rebuild`).
 
+## Local models
+
+In the app, open **Settings**, choose **Local model** as the provider, type the
+address and tap **Test connection**. The test runs from inside the chroot. It lists
+the models, checks that the model calls tools and reads the context size that
+Ollama, llama.cpp, LM Studio or vLLM reports. In a terminal, use
+`artexctl set` with `ARTEX_LLM_PROVIDER=local`, `ARTEX_LLM_BASE_URL`,
+`ARTEX_LLM_MODEL` and `ARTEX_LLM_CONTEXT_K`.
+
+- **Run the model on a PC on the same network.** One planner request measured
+  60 KB, about 15K tokens, with 41 tools. The context must be at least 32K, and
+  Ollama recommends 64K for agents. Ollama defaults to 4K on a GPU with less than
+  24 GB, which would cut off most of the instructions, so set it on the server.
+- **The model must support tool calling.** Without it, ARTEX cannot do anything.
+- **On the phone itself**, a server at `127.0.0.1` also works, but a 6 GB phone does
+  not have room for a useful model and its context next to ARTEX.
+- The requests, which include targets and findings, travel in plain HTTP, and Ollama
+  has no password. Use a network you trust.
+- `ARTEX_LLM_LOCAL_KEY` is optional. The OpenAI key is never sent to a local model.
+- As with the other providers here, a profile active in the console takes precedence.
+- ARTEX refuses to use the model server's address as a target.
+
 ## Files
 
 | Path | Content |

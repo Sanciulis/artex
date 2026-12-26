@@ -66,13 +66,18 @@ ARTEX_TOOL_MEMORY_LIMIT_MB=1024
 ARTEX_TOOL_TIMEOUT_S=120
 ARTEX_TOOL_PIDS_LIMIT=256
 
-# LLM provider. You can leave this blank and use System > LLM in the console.
+# LLM provider: anthropic, openai, openai-responses, gemini or local (a server of
+# yours that speaks the OpenAI protocol; it needs the address and the model).
+# You can leave this blank and use System > LLM in the console.
 ARTEX_LLM_PROVIDER=
 ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 GEMINI_API_KEY=
 ARTEX_LLM_MODEL=
 ARTEX_LLM_BASE_URL=
+# Only for local: optional key, and the context the server really uses, in K tokens.
+ARTEX_LLM_LOCAL_KEY=
+ARTEX_LLM_CONTEXT_K=32
 ARTEX_LLM_PROXY=
 ARTEX_LLM_STREAM=1
 
@@ -433,9 +438,21 @@ cmd_set_password() {
 
 # Reads KEY=value lines from stdin. Everything is checked before anything is saved.
 cmd_set() {
-  local input line key value
+  local input line
   [ -f "$ENV_FILE" ] || { mkdir -p "$BASE" && chmod 700 "$BASE" && write_default_env; }
   input=$(cat)
+  check_settings "$input"
+  while IFS= read -r line; do
+    [ -n "$line" ] && save_setting "${line%%=*}" "${line#*=}"
+  done <<EOF
+$input
+EOF
+  say "Settings saved"
+}
+
+# Stops at the first KEY=value line that is not acceptable.
+check_settings() {
+  local line key value
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     key=${line%%=*}
@@ -447,7 +464,7 @@ cmd_set() {
         [ "$value" = 0 ] || { [ "$value" -ge 1024 ] && [ "$value" -le 65536 ]; } || die "the memory limit must be 0 or at least 1024 MiB"
         ;;
       ARTEX_LLM_PROVIDER)
-        case "$value" in ''|anthropic|openai|openai-responses|gemini) ;; *) die "unknown provider" ;; esac ;;
+        case "$value" in ''|anthropic|openai|openai-responses|gemini|local) ;; *) die "unknown provider" ;; esac ;;
       ARTEX_LLM_MODEL) case "$value" in *[!A-Za-z0-9._:/@+-]*) die "the model name has invalid characters" ;; esac ;;
       ARTEX_LLM_BASE_URL)
         case "$value" in
@@ -455,19 +472,31 @@ cmd_set() {
           ''|http://?*|https://?*) ;;
           *) die "the address must start with http:// or https://" ;;
         esac ;;
-      ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY)
+      ARTEX_LLM_CONTEXT_K)
+        case "$value" in ''|*[!0-9]*|?????*) die "the context must be a number" ;; esac
+        [ "$value" -ge 32 ] || die "ARTEX needs a context of at least 32K tokens" ;;
+      ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY|ARTEX_LLM_LOCAL_KEY)
         case "$value" in *[!A-Za-z0-9._:/+=~-]*) die "the API key has invalid characters" ;; esac ;;
       *) die "this setting cannot be changed here: $key" ;;
     esac
   done <<EOF
-$input
+$1
 EOF
-  while IFS= read -r line; do
-    [ -n "$line" ] && save_setting "${line%%=*}" "${line#*=}"
-  done <<EOF
-$input
-EOF
-  say "Settings saved"
+}
+
+# Tests a local model with the ARTEX_LLM_* lines read from stdin, saving nothing.
+cmd_test_llm() {
+  local input key
+  input=$(cat)
+  check_settings "$input"
+  given() { printf '%s\n' "$input" | sed -n "s/^$1=//p" | tail -n 1; }
+  [ -n "$(given ARTEX_LLM_BASE_URL)" ] || die "the address must start with http:// or https://"
+  key=$(given ARTEX_LLM_LOCAL_KEY)
+  # The saved key goes only to the address it was saved for.
+  [ -n "$key" ] || [ "$(given ARTEX_LLM_BASE_URL)" != "$(setting ARTEX_LLM_BASE_URL '')" ] ||
+    key=$(setting ARTEX_LLM_LOCAL_KEY '')
+  printf '%s\n' "$(given ARTEX_LLM_BASE_URL)" "$(given ARTEX_LLM_MODEL)" "$key" |
+    in_guest /bin/bash /opt/artex-guest/test-llm.sh
 }
 
 # ---- Interface for the companion app ---------------------------------------
@@ -529,7 +558,9 @@ cmd_ui_status() {
 
   provider=$(setting ARTEX_LLM_PROVIDER '')
   case "$provider" in
-    openai*) key=OPENAI_API_KEY ;; gemini) key=GEMINI_API_KEY ;; *) key=ANTHROPIC_API_KEY ;;
+    openai*) key=OPENAI_API_KEY ;; gemini) key=GEMINI_API_KEY ;;
+    local) key=ARTEX_LLM_BASE_URL; [ -n "$(setting ARTEX_LLM_MODEL '')" ] || key=ARTEX_LLM_MODEL ;;
+    *) key=ANTHROPIC_API_KEY ;;
   esac
   [ "$state" = running ] && [ -r /dev/memcg/artex/memory.usage_in_bytes ] &&
     usage=$(($(cat /dev/memcg/artex/memory.usage_in_bytes) / 1048576))
@@ -538,9 +569,10 @@ cmd_ui_status() {
   printf '"memory_mb":%s,"available_mb":%s,"free_gb":%s,' "${usage:-null}" \
     "$(($(grep '^MemAvailable:' /proc/meminfo | tr -s ' ' | cut -d' ' -f2) / 1024))" \
     "$(($(df -k "${BASE%/*}" | tail -n 1 | tr -s ' ' | cut -d' ' -f4) / 1048576))"
-  printf '"generated_password":%s,"key_set":%s,"provider":%s,"model":%s,"base_url":%s,' \
+  printf '"generated_password":%s,"key_set":%s,"provider":%s,"model":%s,"base_url":%s,"context_k":%s,' \
     "$(json_bool [ -n "$(setting CONSOLE_PASSWORD '')" ])" "$(json_bool [ -n "$(setting $key '')" ])" \
-    "$(json "$provider")" "$(json "$(setting ARTEX_LLM_MODEL '')")" "$(json "$(setting ARTEX_LLM_BASE_URL '')")"
+    "$(json "$provider")" "$(json "$(setting ARTEX_LLM_MODEL '')")" "$(json "$(setting ARTEX_LLM_BASE_URL '')")" \
+    "$(json "$(setting ARTEX_LLM_CONTEXT_K 32)")"
   printf '"autostart":%s,"wakelock":%s,"memory_limit_mb":%s}\n' "$(json_bool [ "$(setting AUTOSTART 1)" = 1 ])" \
     "$(json_bool [ "$(setting WAKELOCK 0)" = 1 ])" "$(json "$(setting MEMORY_LIMIT_MB 2560)")"
 }
@@ -570,6 +602,7 @@ Usage: artexctl COMMAND
   reset-password     set a new random console password
   set-password       set the console password read from stdin
   set                change settings, read from stdin as KEY=value lines
+  test-llm           test a local model, read from stdin like set
   shell              open a shell inside the chroot
 Settings: /data/artex/artex.env
 EOF
@@ -590,6 +623,7 @@ case "${1:-status}" in
   reset-password) cmd_reset_password ;;
   set-password) cmd_set_password ;;
   set) cmd_set ;;
+  test-llm) cmd_test_llm ;;
   do) cmd_do "${2:-}" ;;
   ui-status) cmd_ui_status ;;
   ui-logs) cmd_ui_logs ;;

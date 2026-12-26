@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
 
     /** The page can ask for these and nothing else; values travel on stdin. */
     private static final Set<String> COMMANDS = new HashSet<String>(Arrays.asList(
-            "ui-status", "ui-logs", "ui-password", "set", "set-password", "reset-password",
+            "ui-status", "ui-logs", "ui-password", "set", "set-password", "reset-password", "test-llm",
             "do setup", "do rebuild", "do start", "do stop", "do restart"));
 
     private final ExecutorService worker = Executors.newFixedThreadPool(2);

@@ -44,6 +44,8 @@ input[type=text], input[type=password], input[type=url], select { font:inherit; 
 .switch small { display:block; font-weight:400; color:var(--muted); font-size:14px; }
 .switch input { flex:none; width:26px; height:26px; accent-color:var(--accent); }
 .notice { border-radius:12px; padding:12px 14px; margin:0 0 14px; background:#3a2320; color:#ffd9d2; }
+.chips button { width:auto; min-height:40px; padding:6px 12px; margin:0 8px 8px 0; font-weight:500; word-break:break-all; }
+.steps { padding-left:20px; margin:0 0 14px; } code { font:13px monospace; color:var(--text); word-break:break-all; }
 .notice.ok { background:#173a30; color:#c9f3e4; }
 .secret { font:18px/1.4 monospace; word-break:break-all; background:var(--bg); border-radius:10px; padding:12px; margin:0 0 10px; user-select:all; -webkit-user-select:all; }
 pre { font:12px/1.5 monospace; white-space:pre-wrap; word-break:break-word; margin:0; }
@@ -102,10 +104,17 @@ nav button[aria-current=page] { color:var(--accent); font-weight:700; }
         <h2 data-t="ai"></h2>
         <p class="muted small" data-t="aid"></p>
         <div class="field"><label for="provider" data-t="provider"></label>
-          <select id="provider"><option value="" data-t="choose"></option><option value="anthropic">Anthropic (Claude)</option><option value="openai" data-t="openai"></option><option value="openai-responses">OpenAI (Responses)</option><option value="gemini">Google Gemini</option></select></div>
-        <div class="field"><label for="key" data-t="key"></label><input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-        <div class="field"><label for="model" data-t="model"></label><input id="model" type="text" autocapitalize="none" spellcheck="false"><span class="muted small" data-t="modeld"></span></div>
-        <div class="field"><label for="url" data-t="url"></label><input id="url" type="url" autocapitalize="none" spellcheck="false"><span class="muted small" data-t="urld"></span></div>
+          <select id="provider"><option value="" data-t="choose"></option><option value="anthropic">Anthropic (Claude)</option><option value="openai" data-t="openai"></option><option value="openai-responses">OpenAI (Responses)</option><option value="gemini">Google Gemini</option><option value="local" data-t="local"></option></select></div>
+        <ol id="local-help" class="steps muted small" hidden><li data-t="l1"></li><li><span data-t="l2"></span><br><code>OLLAMA_HOST=0.0.0.0 OLLAMA_CONTEXT_LENGTH=32768 ollama serve</code></li><li data-t="l3"></li></ol>
+        <div class="field" id="key-field"><label for="key" data-t="key"></label><input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="model" data-t="model"></label><div id="models" class="chips"></div><input id="model" type="text" autocapitalize="none" spellcheck="false"><span class="muted small" id="model-help"></span></div>
+        <div class="field" id="url-field"><label for="url" data-t="url"></label><input id="url" type="url" autocapitalize="none" spellcheck="false"><span class="muted small" id="url-help"></span></div>
+        <div id="local-only" hidden>
+          <div class="field"><label for="context" data-t="ctx"></label>
+            <select id="context"><option value="32">32K</option><option value="64">64K</option><option value="128">128K</option><option value="256">256K</option></select><span class="muted small" data-t="ctxd"></span></div>
+          <button type="button" id="test" data-t="test"></button>
+          <p id="test-result" class="small" role="status"></p>
+        </div>
       </div>
       <div class="card">
         <h2 data-t="phone"></h2>
@@ -152,7 +161,7 @@ var TEXT = {
     open:"Open console", start:"Start", stop:"Stop", restart:"Restart", retry:"Try again", install:"Install",
     s1:"Install", s1d:"Downloads the programs ARTEX needs. If it stops, it continues from there.",
     s2:"Create your password", s2d:"The phone created a random one. Replace it with yours or keep it.", s2b:"Create password", s2k:"Keep the random one",
-    s3:"Connect an AI", s3d:"ARTEX needs a key from an AI provider. You can also do this in the console.", s3b:"Connect AI", s3k:"Already done in the console",
+    s3:"Connect an AI", s3d:"ARTEX needs an AI: a provider key or a model on your PC. You can also do this in the console.", s3b:"Connect AI", s3k:"Already done in the console",
     access:"Password", accessd:"To enter the console, the user name is ARTEX.",
     gen:"Current password", gend:"Created by this phone. If you changed it inside the console, this one no longer works.",
     reveal:"Show", hide:"Hide", copy:"Copy", copied:"Copied.",
@@ -162,6 +171,12 @@ var TEXT = {
     settings:"Settings", ai:"Artificial intelligence", aid:"Used while no profile is active in the console under System > LLM.",
     provider:"Provider", choose:"Choose", openai:"OpenAI or compatible", key:"API key", keyset:"Saved. Type to replace it", keynew:"Paste the key here",
     model:"Model", modeld:"Optional. Blank uses the default.", url:"Server address", urld:"Optional. Only for compatible servers.", needprov:"Choose the provider for this key.",
+    local:"Local model (PC or phone)", l1:"Use a PC on the same Wi-Fi. This phone has too little memory for a useful model.", l2:"In the Ollama app settings, expose it to the network and set the context to at least 32K. On Linux, start it like this:", l3:"Type the PC's address below and test. Only use a network you trust, because Ollama has no password.",
+    urll:"The PC's address, for example 192.168.0.10:11434.", modell:"Required. Leave it blank and test to see the list.", keyopt:"Optional", ctx:"Model context", ctxd:"Use the same value as on the server. ARTEX already uses about 15K in the first request.",
+    test:"Test connection", testing:"Testing… The first answer can take up to 3 minutes.", needlocal:"Fill in the address and the model.", teststart:"Start ARTEX to test the connection.",
+    e_unreachable:"The phone could not reach the server. Check the address, the Wi-Fi and the PC's firewall. {a}", e_key:"The server asks for a key.", e_not_compatible:"Something answered, but it is not a compatible server. {a}", e_choose_model:"Connected. Choose the model above and test again.", e_choose_none:"Connected, but the server has no models. Download one on the PC first.",
+    e_slow:"The model took more than 3 minutes to answer. It is too slow for ARTEX.", e_refused:"The server refused this model. {a}", e_no_tools:"The model answered, but did not use the tool. ARTEX depends on that, so choose another model.",
+    okc:"It works. Answered in {s} s with a context of {c}K.", oku:"It works. Answered in {s} s. Check that the server's context is at least 32K.", smallc:"The model works, but its context is only {c}K. ARTEX needs at least 32K, or it loses part of the instructions. Increase it on the server and test again.",
     phone:"On this phone", auto:"Start with the phone", autod:"ARTEX starts by itself after a restart.", wake:"Work with the screen off", waked:"Keeps tasks going, but uses more battery.",
     mem:"Memory limit", memnow:"{b} MB free now.", nolimit:"No limit", save:"Save", saved:"Settings saved.", savedre:"Settings saved. Restarting ARTEX to apply them.",
     repair:"Reinstall the programs", repaird:"Use it if ARTEX stops working. Downloads everything again and keeps your data.", repairb:"Reinstall", sure:"Tap again to confirm",
@@ -182,7 +197,7 @@ var TEXT = {
     open:"Abrir console", start:"Iniciar", stop:"Parar", restart:"Reiniciar", retry:"Tentar de novo", install:"Instalar",
     s1:"Instalar", s1d:"Baixa os programas de que o ARTEX precisa. Se parar no meio, continua de onde estava.",
     s2:"Criar sua senha", s2d:"O celular criou uma senha aleatória. Troque pela sua ou fique com ela.", s2b:"Criar senha", s2k:"Ficar com a aleatória",
-    s3:"Conectar uma IA", s3d:"O ARTEX precisa da chave de um provedor de IA. Você também pode fazer isso no console.", s3b:"Conectar IA", s3k:"Já fiz no console",
+    s3:"Conectar uma IA", s3d:"O ARTEX precisa de uma IA: a chave de um provedor ou um modelo no seu PC. Você também pode fazer isso no console.", s3b:"Conectar IA", s3k:"Já fiz no console",
     access:"Senha", accessd:"Para entrar no console, o usuário é ARTEX.",
     gen:"Senha atual", gend:"Criada por este celular. Se você a trocou dentro do console, esta não vale mais.",
     reveal:"Mostrar", hide:"Esconder", copy:"Copiar", copied:"Copiado.",
@@ -192,6 +207,12 @@ var TEXT = {
     settings:"Ajustes", ai:"Inteligência artificial", aid:"Vale enquanto não houver um perfil ativo no console, em System > LLM.",
     provider:"Provedor", choose:"Escolha", openai:"OpenAI ou compatível", key:"Chave de API", keyset:"Salva. Digite para trocar", keynew:"Cole a chave aqui",
     model:"Modelo", modeld:"Opcional. Em branco, usa o padrão.", url:"Endereço do servidor", urld:"Opcional. Só para servidores compatíveis.", needprov:"Escolha o provedor desta chave.",
+    local:"Modelo local (PC ou celular)", l1:"Use um PC no mesmo Wi-Fi. Este celular tem pouca memória para um modelo útil.", l2:"Nos ajustes do aplicativo Ollama, libere o acesso pela rede e use contexto de pelo menos 32K. No Linux, inicie assim:", l3:"Digite abaixo o endereço do PC e teste. Use só em rede de confiança, porque o Ollama não tem senha.",
+    urll:"Endereço do PC, por exemplo 192.168.0.10:11434.", modell:"Obrigatório. Deixe em branco e teste para ver a lista.", keyopt:"Opcional", ctx:"Contexto do modelo", ctxd:"Use o mesmo valor do servidor. O ARTEX já ocupa cerca de 15K no primeiro pedido.",
+    test:"Testar conexão", testing:"Testando… A primeira resposta pode levar até 3 minutos.", needlocal:"Preencha o endereço e o modelo.", teststart:"Inicie o ARTEX para testar a conexão.",
+    e_unreachable:"O celular não alcançou o servidor. Confira o endereço, o Wi-Fi e o firewall do PC. {a}", e_key:"O servidor pede uma chave.", e_not_compatible:"Algo respondeu, mas não é um servidor compatível. {a}", e_choose_model:"Conectado. Escolha o modelo acima e teste de novo.", e_choose_none:"Conectado, mas o servidor não tem modelos. Baixe um no PC primeiro.",
+    e_slow:"O modelo levou mais de 3 minutos para responder. É lento demais para o ARTEX.", e_refused:"O servidor recusou este modelo. {a}", e_no_tools:"O modelo respondeu, mas não usou a ferramenta. O ARTEX depende disso, então escolha outro modelo.",
+    okc:"Funciona. Respondeu em {s} s, com contexto de {c}K.", oku:"Funciona. Respondeu em {s} s. Confira se o contexto no servidor é de pelo menos 32K.", smallc:"O modelo funciona, mas o contexto é de só {c}K. O ARTEX precisa de pelo menos 32K, senão perde parte das instruções. Aumente no servidor e teste de novo.",
     phone:"Neste celular", auto:"Iniciar com o celular", autod:"O ARTEX inicia sozinho depois de reiniciar.", wake:"Trabalhar com a tela apagada", waked:"As tarefas não param, mas gasta mais bateria.",
     mem:"Limite de memória", memnow:"{b} MB livres agora.", nolimit:"Sem limite", save:"Salvar", saved:"Ajustes salvos.", savedre:"Ajustes salvos. Reiniciando o ARTEX para aplicar.",
     repair:"Reinstalar os programas", repaird:"Use se o ARTEX parar de funcionar. Baixa tudo de novo e mantém seus dados.", repairb:"Reinstalar", sure:"Toque de novo para confirmar",
@@ -236,6 +257,7 @@ var REASONS = [
   [/^the password has invalid/, "a senha tem caracteres inválidos."],
   [/^the API key has invalid/, "a chave de API tem caracteres inválidos."],
   [/^the model name has invalid/, "o nome do modelo tem caracteres inválidos."],
+  [/^ARTEX is not running/, "o ARTEX não está funcionando. Inicie e tente de novo."],
   [/^the address/, "o endereço deve começar com http:// ou https:// e não ter espaços."]
 ];
 function translate(text) {
@@ -379,14 +401,79 @@ $("random").onclick = function () {
 };
 
 /* ---- Settings ---- */
-var KEYS = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", "openai-responses": "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
-function keyHint() { $("key").placeholder = status.key_set && $("provider").value === status.provider ? T.keyset : T.keynew; }
-$("provider").onchange = function () { if (status) keyHint(); };
+var KEYS = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", "openai-responses": "OPENAI_API_KEY", gemini: "GEMINI_API_KEY", local: "ARTEX_LLM_LOCAL_KEY" };
+function isLocal() { return $("provider").value === "local"; }
+/* Shows the fields the chosen provider needs, in the order they are filled in. */
+function providerFields() {
+  var local = isLocal(), saved = status.key_set && $("provider").value === status.provider;
+  $("key").placeholder = local ? T.keyopt : saved ? T.keyset : T.keynew;
+  $("url-help").textContent = local ? T.urll : T.urld;
+  $("model-help").textContent = local ? T.modell : T.modeld;
+  show("local-help", local); show("local-only", local);
+  $("key-field").parentNode.insertBefore($("url-field"), local ? $("key-field") : $("local-only"));
+  $("models").textContent = ""; $("test-result").textContent = "";
+}
+var shownProvider = "";
+$("provider").onchange = function () {
+  if (!status) return;
+  /* A local address or model means nothing to a cloud provider, and vice versa. */
+  if ((shownProvider === "local") !== isLocal()) {
+    var same = $("provider").value === status.provider;
+    $("url").value = same ? status.base_url : ""; $("model").value = same ? status.model : "";
+    $("key").value = "";
+  }
+  shownProvider = $("provider").value;
+  providerFields();
+};
+/* Accepts what people type, such as 192.168.0.10:11434, and returns the API base. */
+function localUrl() {
+  var url = $("url").value.trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+  if (url && !/^https?:\/\//.test(url)) url = "http://" + url;
+  if (/^https?:\/\/[^\/]+$/.test(url)) url += "/v1";
+  return $("url").value = url;
+}
+function showModels(names) {
+  $("models").textContent = "";
+  names.forEach(function (name) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = name;
+    b.onclick = function () { $("model").value = name; };
+    $("models").appendChild(b);
+  });
+}
+$("test").onclick = function () {
+  var url = localUrl(), key = $("key").value.trim();
+  function result(text) { $("test-result").textContent = text; $("test").disabled = false; }
+  notice("");
+  if (state !== "running") return result(T.teststart);
+  if (!url) return result(T.needlocal);
+  result(T.testing);
+  $("test").disabled = true;
+  run("test-llm", ["ARTEX_LLM_BASE_URL=" + url, "ARTEX_LLM_MODEL=" + $("model").value.trim(), "ARTEX_LLM_LOCAL_KEY=" + key].join("\n") + "\n").then(function (r) {
+    var answer;
+    if (r.code !== 0) return result(fill(T.failed, { a: reason(r.output) }));
+    try { answer = JSON.parse(r.output); } catch (e) { return result(fill(T.failed, { a: reason(r.output) })); }
+    if (!answer.ok) {
+      showModels(answer.models);
+      if (answer.error === "choose_model" && !answer.models.length) return result(T.e_choose_none);
+      return result(fill(T["e_" + answer.error], { a: answer.detail }));
+    }
+    showModels([]);
+    if (!answer.context) return result(fill(T.oku, { s: answer.seconds }));
+    var k = Math.floor(answer.context / 1000);
+    if (k < 32) return result(fill(T.smallc, { c: k }));
+    ["32", "64", "128", "256"].forEach(function (option) { if (+option <= k) $("context").value = option; });
+    result(fill(T.okc, { s: answer.seconds, c: k }));
+  });
+};
 function loadForm() {
   formLoaded = true;
   $("provider").value = status.provider;
   $("model").value = status.model;
   $("url").value = status.base_url;
+  $("context").value = status.context_k;
+  if (!$("context").value) $("context").value = "32";
+  shownProvider = status.provider;
   $("autostart").checked = status.autostart;
   $("wakelock").checked = status.wakelock;
   if (!$("memory").querySelector('option[value="' + status.memory_limit_mb + '"]')) {
@@ -395,16 +482,20 @@ function loadForm() {
     $("memory").appendChild(extra);
   }
   $("memory").value = status.memory_limit_mb;
-  keyHint();
+  providerFields();
 }
 $("settings-form").onsubmit = function (event) {
   event.preventDefault();
   var provider = $("provider").value, key = $("key").value.trim();
   if (key && !provider) return notice(T.needprov);
+  if (isLocal() && !(localUrl() && $("model").value.trim())) return notice(T.needlocal);
   var lines = [
     "ARTEX_LLM_PROVIDER=" + provider, "ARTEX_LLM_MODEL=" + $("model").value.trim(), "ARTEX_LLM_BASE_URL=" + $("url").value.trim(),
     "AUTOSTART=" + ($("autostart").checked ? 1 : 0), "WAKELOCK=" + ($("wakelock").checked ? 1 : 0), "MEMORY_LIMIT_MB=" + $("memory").value
   ];
+  if (isLocal()) lines.push("ARTEX_LLM_CONTEXT_K=" + $("context").value);
+  /* A saved key belongs to the address it was saved for. */
+  if (isLocal() && !key && $("url").value !== status.base_url) lines.push("ARTEX_LLM_LOCAL_KEY=");
   if (key) lines.push(KEYS[provider] + "=" + key);
   $("save-settings").disabled = true;
   run("set", lines.join("\n") + "\n").then(function (r) {
