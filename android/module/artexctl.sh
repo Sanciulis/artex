@@ -238,7 +238,7 @@ sync_app() {
   local want
   want=$(cat "$MODDIR/payload/VERSION")
   mkdir -p "$ROOTFS/opt/artex-guest" "$ROOTFS/app" "$STATE/skills"
-  cp "$MODDIR"/guest/*.sh "$ROOTFS/opt/artex-guest/" || die "could not copy the guest scripts"
+  cp "$MODDIR"/guest/*.sh "$MODDIR"/guest/*.py "$ROOTFS/opt/artex-guest/" || die "could not copy the guest scripts"
   [ "$(cat "$ROOTFS/app/.version" 2>/dev/null)" = "$want" ] && [ -d "$STATE/skills/api-recon" ] && return 0
   cp "$MODDIR/payload/artex" "$ROOTFS/app/artex.tmp" &&
     chmod 755 "$ROOTFS/app/artex.tmp" &&
@@ -484,12 +484,14 @@ $1
 EOF
 }
 
+# Value of KEY in the caller's $input, or an empty line.
+given() { echo "$(printf '%s\n' "$input" | sed -n "s/^$1=//p" | tail -n 1)"; }
+
 # Tests a local model with the ARTEX_LLM_* lines read from stdin, saving nothing.
 cmd_test_llm() {
   local input key
   input=$(cat)
   check_settings "$input"
-  given() { printf '%s\n' "$input" | sed -n "s/^$1=//p" | tail -n 1; }
   [ -n "$(given ARTEX_LLM_BASE_URL)" ] || die "the address must start with http:// or https://"
   key=$(given ARTEX_LLM_LOCAL_KEY)
   # The saved key goes only to the address it was saved for.
@@ -497,6 +499,57 @@ cmd_test_llm() {
     key=$(setting ARTEX_LLM_LOCAL_KEY '')
   printf '%s\n' "$(given ARTEX_LLM_BASE_URL)" "$(given ARTEX_LLM_MODEL)" "$key" |
     in_guest /bin/bash /opt/artex-guest/test-llm.sh
+}
+
+# "PORT NAME" of each open TCP port that 127.0.0.1 reaches. NAME is the folder of
+# the Linux environment the program lives in, such as /data/local/NAME, or the program.
+open_ports() {
+  local port pid name path
+  mkdir -p "$RUN"
+  # shellcheck disable=SC2012
+  ls -l /proc/[0-9]*/fd 2>/dev/null | awk '
+    /^\/proc\// { split($0, p, "/"); pid = p[3]; next }
+    sub(/.*socket:\[/, "") { sub(/\].*/, ""); print $0, pid }' > "$RUN/sockets"
+  cat /proc/net/tcp /proc/net/tcp6 2>/dev/null |
+    awk 'NR == FNR { pid[$1] = $2; next }
+      $4 == "0A" { split($2, a, ":"); if (a[1] ~ /^(0+|0100007F|0+FFFF00000100007F)$/) print a[2], ($10 in pid ? pid[$10] : 0) }' "$RUN/sockets" - |
+    sort -u | while read -r port pid; do
+      port=$((0x$port))
+      case "$port" in 8787|8788) continue ;; esac
+      name=$(cat "/proc/$pid/comm" 2>/dev/null)
+      case "$name" in postgres*|redis*|sshd*|adbd*|mysqld*|mariadbd*) continue ;; esac
+      for path in "$(readlink "/proc/$pid/root")" "$(readlink "/proc/$pid/cwd")" "$(readlink "/proc/$pid/exe")"; do
+        case "$path" in
+          /data/local/tmp/*) path=${path#/data/local/tmp/} ;;
+          /data/local/*) path=${path#/data/local/} ;;
+          /data/adb/modules/*) path=${path#/data/adb/modules/} ;;
+          /data/data/com.termux/*) path=Termux ;;
+          *) continue ;;
+        esac
+        name=${path%%/*}
+        break
+      done
+      echo "$port $(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')"
+    done
+  rm -f "$RUN/sockets"
+}
+
+# Looks for AI servers that already run on this phone. Prints JSON.
+cmd_find_ai() {
+  init_pid >/dev/null || die "ARTEX is not running"
+  { setting POSTGRES_PASSWORD ''; open_ports; } | in_guest /bin/bash /opt/artex-guest/find-ai.sh
+}
+
+# Offers an AI server to the agents as a tool. Takes the lines of test-llm, plus
+# AI_NAME; a blank address removes the tool.
+cmd_ai_tool() {
+  local input name
+  input=$(cat)
+  name=$(printf '%s\n' "$input" | sed -n 's/^AI_NAME=//p' | tail -n 1 | tr -cd 'A-Za-z0-9._-')
+  input=$(printf '%s\n' "$input" | grep -v '^AI_NAME=')
+  check_settings "$input"
+  { setting POSTGRES_PASSWORD ''; given ARTEX_LLM_BASE_URL; given ARTEX_LLM_MODEL; given ARTEX_LLM_LOCAL_KEY; echo "$name"; } |
+    in_guest /bin/bash /opt/artex-guest/ai-tool.sh
 }
 
 # ---- Interface for the companion app ---------------------------------------
@@ -603,6 +656,7 @@ Usage: artexctl COMMAND
   set-password       set the console password read from stdin
   set                change settings, read from stdin as KEY=value lines
   test-llm           test a local model, read from stdin like set
+  find-ai            list the AI servers that already run on this phone
   shell              open a shell inside the chroot
 Settings: /data/artex/artex.env
 EOF
@@ -624,6 +678,8 @@ case "${1:-status}" in
   set-password) cmd_set_password ;;
   set) cmd_set ;;
   test-llm) cmd_test_llm ;;
+  find-ai) cmd_find_ai ;;
+  ai-tool) cmd_ai_tool ;;
   do) cmd_do "${2:-}" ;;
   ui-status) cmd_ui_status ;;
   ui-logs) cmd_ui_logs ;;

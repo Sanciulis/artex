@@ -55,6 +55,17 @@ Ollama, llama.cpp, LM Studio or vLLM reports. In a terminal, use
 - As with the other providers here, a profile active in the console takes precedence.
 - ARTEX refuses to use the model server's address as a target.
 
+### AIs that already run on the phone
+
+**Settings > Look for AIs** sends one `GET /v1/models` to each TCP port open on the
+phone and lists the servers compatible with OpenAI, with the environment they run in.
+Each one can become:
+
+- **the main AI**, which fills in the form above; or
+- **a tool of the agents** (`phone_ai`, for Auto, Pentest and Worker). They send it a
+  text and get a text back. It gets no access to the task or to commands. If the server
+  needs a key, it is stored with the tool in the ARTEX database, which the agents can read.
+
 ## Files
 
 | Path | Content |

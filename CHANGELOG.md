@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 - **Experimental Magisk module (`android/`)**: runs ARTEX, PostgreSQL and the browser toolchain in a private Debian chroot on a rooted arm64 phone. See `docs/android-magisk.md`.
 - **Local models in the Android app**: a "Local model" provider with a connection test that lists the server's models and checks tool calling and context size.
+- **AIs that already run on the phone**: the Android app finds OpenAI-compatible servers on local ports and offers them as the main AI or as the `phone_ai` tool of the agents.
 - **`ARTEX_LLM_CONTEXT_K`**: sets the context window, in K tokens, of the LLM configured by environment variables. It was fixed at 200K, too large for most local models to be compacted in time.
 
 ## [v0.3.32-failsafe.3] - 2026-12-09

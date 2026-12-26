@@ -45,6 +45,8 @@ input[type=text], input[type=password], input[type=url], select { font:inherit; 
 .switch input { flex:none; width:26px; height:26px; accent-color:var(--accent); }
 .notice { border-radius:12px; padding:12px 14px; margin:0 0 14px; background:#3a2320; color:#ffd9d2; }
 .chips button { width:auto; min-height:40px; padding:6px 12px; margin:0 8px 8px 0; font-weight:500; word-break:break-all; }
+.server { border-top:1px solid var(--line); padding:14px 0 4px; margin-top:12px; } .server h2 { word-break:break-all; }
+.tag { display:inline-block; font-size:13px; font-weight:600; color:var(--accent); margin:0 0 10px; }
 .steps { padding-left:20px; margin:0 0 14px; } code { font:13px monospace; color:var(--text); word-break:break-all; }
 .notice.ok { background:#173a30; color:#c9f3e4; }
 .secret { font:18px/1.4 monospace; word-break:break-all; background:var(--bg); border-radius:10px; padding:12px; margin:0 0 10px; user-select:all; -webkit-user-select:all; }
@@ -99,6 +101,13 @@ nav button[aria-current=page] { color:var(--accent); font-weight:700; }
 
   <section id="settings" hidden>
     <h1 data-t="settings"></h1>
+    <div class="card">
+      <h2 data-t="found"></h2>
+      <p class="muted small" data-t="foundd"></p>
+      <button id="find" data-t="find"></button>
+      <p id="find-result" class="small" role="status"></p>
+      <div id="servers"></div>
+    </div>
     <form id="settings-form">
       <div class="card">
         <h2 data-t="ai"></h2>
@@ -177,6 +186,10 @@ var TEXT = {
     e_unreachable:"The phone could not reach the server. Check the address, the Wi-Fi and the PC's firewall. {a}", e_key:"The server asks for a key.", e_not_compatible:"Something answered, but it is not a compatible server. {a}", e_choose_model:"Connected. Choose the model above and test again.", e_choose_none:"Connected, but the server has no models. Download one on the PC first.",
     e_slow:"The model took more than 3 minutes to answer. It is too slow for ARTEX.", e_refused:"The server refused this model. {a}", e_no_tools:"The model answered, but did not use the tool. ARTEX depends on that, so choose another model.",
     okc:"It works. Answered in {s} s with a context of {c}K.", oku:"It works. Answered in {s} s. Check that the server's context is at least 32K.", smallc:"The model works, but its context is only {c}K. ARTEX needs at least 32K, or it loses part of the instructions. Increase it on the server and test again.",
+    found:"AIs already on this phone", foundd:"Finds AI programs that are already running, such as another project of yours, and connects ARTEX to them.",
+    find:"Look for AIs", finding:"Looking…", none:"None found. Open the program that serves the AI and look again. ARTEX recognizes servers compatible with OpenAI, such as Ollama and llama.cpp.", findoff:"Start ARTEX to look for AIs.", some:"Choose what to do with each one.",
+    models1:"Port {p}, 1 model", modelsn:"Port {p}, {n} models", locked:"Port {p}, asks for a key", nomodels:"Port {p}, no models", keylabel:"Key of this AI", unlock:"Show models",
+    usemain:"Use as the main AI", usetool:"Give to the agents as a tool", untool:"Remove the tool", istool:"The agents can already use it", toolgone:"Tool of the agents", gone:"Port {p}, not answering now", mainset:"Address and model filled in. Test the connection and save.", toolon:"Done. In the next steps, the agents can ask this AI for help.", tooloff:"Tool removed.",
     phone:"On this phone", auto:"Start with the phone", autod:"ARTEX starts by itself after a restart.", wake:"Work with the screen off", waked:"Keeps tasks going, but uses more battery.",
     mem:"Memory limit", memnow:"{b} MB free now.", nolimit:"No limit", save:"Save", saved:"Settings saved.", savedre:"Settings saved. Restarting ARTEX to apply them.",
     repair:"Reinstall the programs", repaird:"Use it if ARTEX stops working. Downloads everything again and keeps your data.", repairb:"Reinstall", sure:"Tap again to confirm",
@@ -213,6 +226,10 @@ var TEXT = {
     e_unreachable:"O celular não alcançou o servidor. Confira o endereço, o Wi-Fi e o firewall do PC. {a}", e_key:"O servidor pede uma chave.", e_not_compatible:"Algo respondeu, mas não é um servidor compatível. {a}", e_choose_model:"Conectado. Escolha o modelo acima e teste de novo.", e_choose_none:"Conectado, mas o servidor não tem modelos. Baixe um no PC primeiro.",
     e_slow:"O modelo levou mais de 3 minutos para responder. É lento demais para o ARTEX.", e_refused:"O servidor recusou este modelo. {a}", e_no_tools:"O modelo respondeu, mas não usou a ferramenta. O ARTEX depende disso, então escolha outro modelo.",
     okc:"Funciona. Respondeu em {s} s, com contexto de {c}K.", oku:"Funciona. Respondeu em {s} s. Confira se o contexto no servidor é de pelo menos 32K.", smallc:"O modelo funciona, mas o contexto é de só {c}K. O ARTEX precisa de pelo menos 32K, senão perde parte das instruções. Aumente no servidor e teste de novo.",
+    found:"IAs que já estão neste celular", foundd:"Encontra programas de IA que já estão funcionando, como outro projeto seu, e conecta o ARTEX a eles.",
+    find:"Procurar IAs", finding:"Procurando…", none:"Nenhuma encontrada. Abra o programa que serve a IA e procure de novo. O ARTEX reconhece servidores compatíveis com a OpenAI, como Ollama e llama.cpp.", findoff:"Inicie o ARTEX para procurar IAs.", some:"Escolha o que fazer com cada uma.",
+    models1:"Porta {p}, 1 modelo", modelsn:"Porta {p}, {n} modelos", locked:"Porta {p}, pede uma chave", nomodels:"Porta {p}, sem modelos", keylabel:"Chave desta IA", unlock:"Ver modelos",
+    usemain:"Usar como IA principal", usetool:"Dar aos agentes como ferramenta", untool:"Remover a ferramenta", istool:"Os agentes já podem usar", toolgone:"Ferramenta dos agentes", gone:"Porta {p}, sem resposta agora", mainset:"Endereço e modelo preenchidos. Teste a conexão e salve.", toolon:"Pronto. Nos próximos passos, os agentes podem pedir ajuda a esta IA.", tooloff:"Ferramenta removida.",
     phone:"Neste celular", auto:"Iniciar com o celular", autod:"O ARTEX inicia sozinho depois de reiniciar.", wake:"Trabalhar com a tela apagada", waked:"As tarefas não param, mas gasta mais bateria.",
     mem:"Limite de memória", memnow:"{b} MB livres agora.", nolimit:"Sem limite", save:"Salvar", saved:"Ajustes salvos.", savedre:"Ajustes salvos. Reiniciando o ARTEX para aplicar.",
     repair:"Reinstalar os programas", repaird:"Use se o ARTEX parar de funcionar. Baixa tudo de novo e mantém seus dados.", repairb:"Reinstalar", sure:"Toque de novo para confirmar",
@@ -257,6 +274,9 @@ var REASONS = [
   [/^the password has invalid/, "a senha tem caracteres inválidos."],
   [/^the API key has invalid/, "a chave de API tem caracteres inválidos."],
   [/^the model name has invalid/, "o nome do modelo tem caracteres inválidos."],
+  [/^the AI server did not list/, "a IA não mostrou seus modelos. Confira a chave e se ela está funcionando."],
+  [/^the AI server does not have/, "a IA não tem mais esse modelo. Procure de novo."],
+  [/^could not save the tool/, "não foi possível salvar a ferramenta."],
   [/^ARTEX is not running/, "o ARTEX não está funcionando. Inicie e tente de novo."],
   [/^the address/, "o endereço deve começar com http:// ou https:// e não ter espaços."]
 ];
@@ -449,7 +469,7 @@ $("test").onclick = function () {
   if (!url) return result(T.needlocal);
   result(T.testing);
   $("test").disabled = true;
-  run("test-llm", ["ARTEX_LLM_BASE_URL=" + url, "ARTEX_LLM_MODEL=" + $("model").value.trim(), "ARTEX_LLM_LOCAL_KEY=" + key].join("\n") + "\n").then(function (r) {
+  run("test-llm", llmLines(url, $("model").value.trim(), key)).then(function (r) {
     var answer;
     if (r.code !== 0) return result(fill(T.failed, { a: reason(r.output) }));
     try { answer = JSON.parse(r.output); } catch (e) { return result(fill(T.failed, { a: reason(r.output) })); }
@@ -503,6 +523,86 @@ $("settings-form").onsubmit = function (event) {
     $("key").value = ""; formLoaded = false;
     if (state === "running") { page("home"); operation("restart"); notice(T.savedre, true); }
     else { notice(T.saved, true); poll(); }
+  });
+};
+
+/* ---- AIs that already run on this phone ---- */
+var toolUrl = "";
+function element(tag, text, className) {
+  var el = document.createElement(tag);
+  if (tag === "button") el.type = "button";
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function llmLines(url, model, key) {
+  return ["ARTEX_LLM_BASE_URL=" + url, "ARTEX_LLM_MODEL=" + model, "ARTEX_LLM_LOCAL_KEY=" + key].join("\n") + "\n";
+}
+function findResult(text) { $("find-result").textContent = text; }
+function showServers(servers) {
+  $("servers").textContent = "";
+  servers.forEach(function (server, i) {
+    var box = element("div", "", "server"), port = server.url.replace(/^.*:(\d+)\/.*$/, "$1"), n = server.models.length;
+    box.appendChild(element("h2", server.name));
+    box.appendChild(element("p", fill(server.gone ? T.gone : server.needs_key ? T.locked : n === 1 ? T.models1 : n ? T.modelsn : T.nomodels, { p: port, n: n }), "muted small"));
+    $("servers").appendChild(box);
+    if (server.needs_key) {
+      var keyLabel = element("label", T.keylabel), keyInput = element("input"), unlock = element("button", T.unlock);
+      keyInput.type = "password"; keyInput.autocomplete = "off"; keyInput.id = "server-key-" + i; keyLabel.htmlFor = keyInput.id;
+      unlock.onclick = function () {
+        var key = keyInput.value.trim();
+        unlock.disabled = true;
+        run("test-llm", llmLines(server.url, "", key)).then(function (r) {
+          var answer = null;
+          unlock.disabled = false;
+          try { answer = JSON.parse(r.output); } catch (e) { return findResult(fill(T.failed, { a: reason(r.output) })); }
+          if (answer.error !== "choose_model") return findResult(fill(T["e_" + answer.error], { a: answer.detail }));
+          server.needs_key = false; server.key = key; server.models = answer.models;
+          showServers(servers);
+        });
+      };
+      [keyLabel, keyInput, unlock].forEach(function (el) { box.appendChild(el); });
+      return;
+    }
+    if (!n && !server.gone) return;
+    if (server.url === toolUrl) box.appendChild(element("span", "✓ " + T.istool, "tag"));
+    var label = element("label", T.model), select = element("select");
+    select.id = "server-model-" + i; label.htmlFor = select.id;
+    server.models.forEach(function (name) { var o = element("option", name); o.value = name; select.appendChild(o); });
+    var main = element("button", T.usemain), tool = element("button", server.url === toolUrl ? T.untool : T.usetool);
+    main.onclick = function () {
+      $("provider").value = "local"; $("provider").onchange();
+      $("url").value = server.url; $("model").value = select.value; $("key").value = server.key || "";
+      $("test-result").textContent = T.mainset;
+      $("test").scrollIntoView({ block: "center" });
+    };
+    tool.onclick = function () {
+      var remove = server.url === toolUrl;
+      main.disabled = tool.disabled = true;
+      run("ai-tool", "AI_NAME=" + server.name + "\n" + (remove ? "" : llmLines(server.url, select.value, server.key || ""))).then(function (r) {
+        main.disabled = tool.disabled = false;
+        if (r.code !== 0) return findResult(fill(T.failed, { a: reason(r.output) }));
+        toolUrl = remove ? "" : server.url;
+        findResult(remove ? T.tooloff : T.toolon);
+        showServers(servers);
+      });
+    };
+    (server.gone ? [tool] : [label, select, main, tool]).forEach(function (el) { box.appendChild(el); });
+  });
+}
+$("find").onclick = function () {
+  if (state !== "running") return findResult(T.findoff);
+  $("find").disabled = true;
+  findResult(T.finding);
+  run("find-ai").then(function (r) {
+    var answer;
+    $("find").disabled = false;
+    try { answer = JSON.parse(r.output); } catch (e) { return findResult(fill(T.failed, { a: reason(r.output) })); }
+    toolUrl = answer.tool;
+    /* A tool whose server is off must still be removable. */
+    if (toolUrl && !answer.servers.some(function (s) { return s.url === toolUrl; })) answer.servers.push({ name: T.toolgone, url: toolUrl, models: [], gone: true });
+    findResult(answer.servers.length ? T.some : T.none);
+    showServers(answer.servers);
   });
 };
 

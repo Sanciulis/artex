@@ -8,7 +8,7 @@
 #
 # Downloads about 1 GB on the first run; pass the same WORKDIR to reuse it.
 # Needs root, a static BusyBox at /bin/busybox, curl, jq, python3, and ports
-# 8787, 8788 and 18434 free.
+# 8787, 8788, 18434 and 18436 free.
 set -uo pipefail
 
 export ARTEX_BB=/bin/busybox ASH_STANDALONE=1
@@ -42,10 +42,12 @@ denied() {
 }
 # shellcheck disable=SC2016
 artex_status() { guest 'cat /proc/$(pgrep -x artex)/status' | tr -d '\t'; }
-trap 'ctl stop; kill "$llm_pid"' EXIT
+trap 'ctl stop; kill "$llm_pid" "$locked_pid"' EXIT
 llm_log=$(mktemp)
 python3 "$(dirname "$0")/test-llm-server.py" 18434 "$llm_log" &
 llm_pid=$!
+python3 "$(dirname "$0")/test-llm-server.py" 18436 "$llm_log" secret-1 &
+locked_pid=$!
 
 mounts_before=$(wc -l < /proc/mounts)
 ui() { ctl ui-status | jq -e "$1"; }
@@ -144,6 +146,28 @@ planner_request() { for _ in $(seq 30); do awk '$4 > 20 {found=1} END {exit !fou
 check 'local: the planner reached the model with its tools' planner_request
 check 'local: only the placeholder key was sent' [ "$(cut -d' ' -f1-3 "$llm_log" | sort -u)" = 'good Bearer local' ]
 sed 's/^/      request: /' "$llm_log"
+
+# An AI that already runs on the phone, as the main AI and as a tool of the agents.
+find_ai() { ctl find-ai | jq -e "$1"; }
+ai_tool() { printf 'AI_NAME=central\nARTEX_LLM_BASE_URL=%s\nARTEX_LLM_MODEL=%s\nARTEX_LLM_LOCAL_KEY=%s\n' "$1" "$2" "${3:-}" | ctl ai-tool; }
+api() { curl -fsS -m 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' "$@"; }
+check 'phone AI: servers are found' find_ai '.tool == "" and any(.servers[]; .url == "http://127.0.0.1:18434/v1" and .models == ["good", "small", "chatty"] and .name != "")'
+check 'phone AI: a server with a key is found' find_ai 'any(.servers[]; .url == "http://127.0.0.1:18436/v1" and .needs_key)'
+check 'phone AI: ARTEX itself is not listed' find_ai 'all(.servers[]; .url | test(":878[78]/") | not)'
+refute 'phone AI: a missing model is refused' ai_tool $local_url other
+refute 'phone AI: a missing key is refused' ai_tool http://127.0.0.1:18436/v1 good
+check 'phone AI: the tool is added with a key' ai_tool http://127.0.0.1:18436/v1 good secret-1
+check 'phone AI: the tool is reported' find_ai '.tool == "http://127.0.0.1:18436/v1"'
+: > "$llm_log"
+conversation=$(api -d '{"agent_key":"auto","title":"t"}' http://127.0.0.1:8787/api/conversations | jq -r .id)
+check 'phone AI: a chat starts' api -d '{"message":"use phone_ai now"}' "http://127.0.0.1:8787/api/conversations/$conversation/messages"
+tool_answered() { for _ in $(seq 30); do grep -q ' tool$' "$llm_log" && return; sleep 1; done; return 1; }
+check 'phone AI: the agent used the tool and got the answer' tool_answered
+check 'phone AI: the tool sent its own key' grep -q '^good Bearer secret-1 0 ' "$llm_log"
+check 'phone AI: the conversation has the answer' grep -q phone_ai <<< "$(api "http://127.0.0.1:8787/api/conversations/$conversation/messages")"
+sed 's/^/      request: /' "$llm_log"
+check 'phone AI: the tool is removed' ctl ai-tool <<< 'AI_NAME=central'
+check 'phone AI: the removal is reported' find_ai '.tool == ""'
 
 check 'stop before removal' ctl stop
 sed "s|/data/artex|$ARTEX_BASE|g" "$ARTEX_MODDIR/uninstall.sh" | "$ARTEX_BB" sh

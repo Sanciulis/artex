@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 root=$PWD
 arch=${ARTEX_ANDROID_ARCH:-arm64}
 version=${ARTEX_BUILD_VERSION:-v0.3.32-failsafe.3}
-module_version_code=3
+module_version_code=4
 out=$root/dist/android
 stage=$out/stage-$arch
 
