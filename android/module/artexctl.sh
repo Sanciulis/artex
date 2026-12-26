@@ -56,6 +56,9 @@ AUTOSTART=1
 # Keep the CPU awake while ARTEX runs. Tasks stall in deep sleep without it,
 # but it drains the battery.
 WAKELOCK=0
+# With Central on this phone: pause its heavy tools (Ollama, Hermes, Minecraft)
+# while ARTEX runs, because they do not fit in memory together.
+ONE_HEAVY=1
 # Cap for everything ARTEX runs together, in MiB (0 disables it).
 MEMORY_LIMIT_MB=2560
 # DNS servers used inside the chroot, separated by spaces.
@@ -225,6 +228,91 @@ enter_namespaces() {
   $unshare $flags "$BB" sh "$MODDIR/artexctl.sh" __ns "$1"
 }
 
+# ---- Central ---------------------------------------------------------------
+# Central is a second, independent environment: its own Alpine chroot and its own
+# data in /data/local/central. ARTEX only sends it the fixed commands below, from
+# the Android side. Nothing inside the ARTEX chroot can reach them.
+
+CENTRAL_OLD=${ARTEX_CENTRAL_OLD:-/data/adb/modules/central}
+
+# A separate Central module that is still enabled wins, so two never run at once.
+central_separate() { [ -f "$CENTRAL_OLD/central.sh" ] && [ ! -f "$CENTRAL_OLD/disable" ] && [ ! -f "$CENTRAL_OLD/remove" ]; }
+central_bundled() { [ -f "$MODDIR/central/central.sh" ] && ! central_separate; }
+central() { env -u ARTEX_BB sh "$MODDIR/central/central.sh" "$@"; }
+central_on() { central_bundled && central ligada 2>/dev/null; }
+
+need_central() {
+  central_bundled || die "Central is not part of this module, or its separate module is still active"
+  central ligada 2>/dev/null || die "Central is not running"
+}
+
+central_make_room() {
+  [ "$(setting ONE_HEAVY 1)" = 1 ] && central_on || return 0
+  say "Pausing the heavy tools of Central: $(central poupar 2>/dev/null | tr '\n' ' ')"
+}
+central_give_back() { central_on && central retomar >/dev/null 2>&1 < /dev/null; return 0; }
+
+cmd_central_status() {
+  local mode=absent view=null
+  if central_separate; then mode=separate
+  elif central_bundled; then
+    if ! central ready; then mode=not_installed
+    elif ! central ligada; then mode=stopped
+    else
+      mode=running
+      view=$(central exposicao ver 2>/dev/null)
+      case "$view" in '{'*'}') ;; *) view=null ;; esac
+    fi
+  fi
+  printf '{"state":%s,"version":%s,"exposure":%s}\n' "$(json "$mode")" \
+    "$(json "$(cat "$MODDIR/central/VERSION" 2>/dev/null)")" "$view"
+}
+
+# Changes what other devices can reach. Takes one JSON object, checked by Central.
+cmd_central_expose() { need_central; central exposicao mudar; }
+
+cmd_central_open() { need_central; central open >/dev/null; say "opened"; }
+
+cmd_central_setup() {
+  central_bundled || die "Central is not part of this module, or its separate module is still active"
+  central setup || die "Central was not installed. Check the Wi-Fi and try again"
+}
+cmd_central_start() {
+  central_bundled || die "Central is not part of this module, or its separate module is still active"
+  central up && central ligada || die "Central did not start"
+  if init_pid >/dev/null; then central_make_room; fi
+}
+cmd_central_stop() { need_central; central down || die "Central did not stop"; }
+
+# Makes FreeLLMAPI, the router of cloud models inside Central, the main AI of ARTEX.
+# Saves only after a real answer with a tool call. Prints JSON like test-llm.
+cmd_central_ai() {
+  local key url=http://127.0.0.1:3001/v1 answer context i=0
+  need_central
+  init_pid >/dev/null || die "ARTEX is not running"
+  if ! port_busy 3001; then
+    central start freellmapi >/dev/null 2>&1 || { echo '{"ok":false,"error":"no_freellmapi","detail":"","models":[]}'; return 0; }
+    while [ $i -lt 20 ] && ! port_busy 3001; do sleep 1; i=$((i + 1)); done
+  fi
+  key=$(central chave-ia 2>/dev/null | tail -n 1)
+  case "$key" in ''|*[!A-Za-z0-9._:/+=~-]*) echo '{"ok":false,"error":"no_account","detail":"","models":[]}'; return 0 ;; esac
+  answer=$(printf '%s\n' "$url" auto "$key" | in_guest /bin/bash /opt/artex-guest/test-llm.sh) || die "the test did not run"
+  case "$answer" in
+    *'"ok":true'*)
+      # The router picks a model per request, so keep to the smallest useful context
+      # unless it reports a larger one.
+      context=$(printf '%s' "$answer" | sed -n 's/.*"context":\([0-9]*\).*/\1/p')
+      context=$((${context:-0} / 1000))
+      if [ $context -ge 128 ]; then context=128; elif [ $context -ge 64 ]; then context=64; else context=32; fi
+      save_setting ARTEX_LLM_LOCAL_KEY "$key"
+      save_setting ARTEX_LLM_BASE_URL "$url"
+      save_setting ARTEX_LLM_MODEL auto
+      save_setting ARTEX_LLM_CONTEXT_K "$context"
+      save_setting ARTEX_LLM_PROVIDER local ;;
+  esac
+  printf '%s\n' "$answer"
+}
+
 # ---- Commands --------------------------------------------------------------
 
 write_resolv_conf() {
@@ -346,6 +434,7 @@ cmd_start() {
   write_resolv_conf
   sync_app
   rotate_log
+  central_make_room
   say "Starting"
   "$BB" setsid "$BB" sh "$MODDIR/artexctl.sh" __supervise > /dev/null 2>&1 < /dev/null &
   i=0
@@ -356,6 +445,7 @@ cmd_start() {
     if [ $i -gt 5 ] && ! init_pid >/dev/null; then break; fi
   done
   tail -n 20 "$LOG" >&2
+  init_pid >/dev/null || central_give_back
   die "ARTEX did not become ready. Full log: $LOG"
 }
 
@@ -372,6 +462,7 @@ cmd_stop() {
   fi
   init_pid >/dev/null && die "could not stop ARTEX (PID $pid)"
   say "Stopped"
+  [ "${1:-}" = restarting ] || central_give_back
 }
 
 cmd_status() {
@@ -458,7 +549,7 @@ check_settings() {
     key=${line%%=*}
     value=${line#*=}
     case "$key" in
-      AUTOSTART|WAKELOCK) case "$value" in 0|1) ;; *) die "$key must be 0 or 1" ;; esac ;;
+      AUTOSTART|WAKELOCK|ONE_HEAVY) case "$value" in 0|1) ;; *) die "$key must be 0 or 1" ;; esac ;;
       MEMORY_LIMIT_MB)
         case "$value" in ''|*[!0-9]*) die "the memory limit must be a number" ;; esac
         [ "$value" = 0 ] || { [ "$value" -ge 1024 ] && [ "$value" -le 65536 ]; } || die "the memory limit must be 0 or at least 1024 MiB"
@@ -563,7 +654,7 @@ op_running() {
 # Starts a long operation that outlives the app, and returns at once.
 cmd_do() {
   local i=0
-  case "${1:-}" in setup|rebuild|start|stop|restart) ;; *) die "unknown operation" ;; esac
+  case "${1:-}" in setup|rebuild|start|stop|restart|central-setup|central-start|central-stop) ;; *) die "unknown operation" ;; esac
   op_running && die "another operation is still running"
   mkdir -p "$RUN" "$LOGS"
   chmod 700 "$BASE" "$RUN" "$LOGS"
@@ -580,12 +671,12 @@ run_op() {
   : > "$log"
   echo $$ > "$RUN/op.pid"
   # The download would stall if the phone went to sleep.
-  case "$op" in setup|rebuild) echo artex-setup > /sys/power/wake_lock 2>/dev/null ;; esac
+  case "$op" in setup|rebuild|central-setup) echo artex-setup > /sys/power/wake_lock 2>/dev/null ;; esac
   # shellcheck disable=SC2086
   if ! "$BB" sh "$MODDIR/artexctl.sh" $command > "$log" 2>&1; then
     { grep 'ERROR' "$log" || tail -n 1 "$log"; } | tail -n 1 | sed 's/^\[[a-z-]*\] ERROR: //' > "$RUN/op.error"
   fi
-  case "$op" in setup|rebuild) echo artex-setup > /sys/power/wake_unlock 2>/dev/null ;; esac
+  case "$op" in setup|rebuild|central-setup) echo artex-setup > /sys/power/wake_unlock 2>/dev/null ;; esac
   rm -f "$RUN/op.pid"
 }
 
@@ -595,11 +686,12 @@ json_bool() { if "$@" >/dev/null 2>&1; then printf true; else printf false; fi; 
 runtime_current() { [ "$(cat "$ROOTFS/.artex-runtime" 2>/dev/null)" = "$(cat "$MODDIR/payload/RUNTIME")" ]; }
 
 cmd_ui_status() {
-  local state op='' step=0 key provider usage='' setup_pid
+  local state op='' busy='' step=0 key provider usage='' setup_pid
   setup_pid=$(cat "$RUN/setup.lock/pid" 2>/dev/null)
   if op_running; then
     op=$(cat "$RUN/op.name" 2>/dev/null)
-    step=$(sed -n 's/^== \([0-9]\)\/5 .*/\1/p' "$LOGS/operation.log" 2>/dev/null | tail -n 1)
+    case "$op" in central-*) busy=$op; op='' ;; esac
+    step=$(sed -n -e 's/^== \([0-9]\)\/5 .*/\1/p' -e 's/^- \[\([0-9]\)\/5\].*/\1/p' "$LOGS/operation.log" 2>/dev/null | tail -n 1)
   fi
   if { [ "$op" = setup ] || [ "$op" = rebuild ]; } && ! grep -q 'Setup complete' "$LOGS/operation.log"; then state=installing
   elif [ -z "$op" ] && [ -n "$setup_pid" ] && kill -0 "$setup_pid" 2>/dev/null; then state=installing
@@ -626,6 +718,7 @@ cmd_ui_status() {
     "$(json_bool [ -n "$(setting CONSOLE_PASSWORD '')" ])" "$(json_bool [ -n "$(setting $key '')" ])" \
     "$(json "$provider")" "$(json "$(setting ARTEX_LLM_MODEL '')")" "$(json "$(setting ARTEX_LLM_BASE_URL '')")" \
     "$(json "$(setting ARTEX_LLM_CONTEXT_K 32)")"
+  printf '"central_op":%s,"one_heavy":%s,' "$(json "$busy")" "$(json_bool [ "$(setting ONE_HEAVY 1)" = 1 ])"
   printf '"autostart":%s,"wakelock":%s,"memory_limit_mb":%s}\n' "$(json_bool [ "$(setting AUTOSTART 1)" = 1 ])" \
     "$(json_bool [ "$(setting WAKELOCK 0)" = 1 ])" "$(json "$(setting MEMORY_LIMIT_MB 2560)")"
 }
@@ -657,6 +750,8 @@ Usage: artexctl COMMAND
   set                change settings, read from stdin as KEY=value lines
   test-llm           test a local model, read from stdin like set
   find-ai            list the AI servers that already run on this phone
+  central-status     show Central and what it exposes, as JSON
+  central-ai         use Central's FreeLLMAPI as the main AI
   shell              open a shell inside the chroot
 Settings: /data/artex/artex.env
 EOF
@@ -666,7 +761,7 @@ case "${1:-status}" in
   setup) cmd_setup "${2:-}" ;;
   start) cmd_start ;;
   stop) cmd_stop ;;
-  restart) cmd_stop; cmd_start ;;
+  restart) cmd_stop restarting; cmd_start ;;
   status) cmd_status ;;
   logs) if [ "${2:-}" = -f ]; then tail -n 50 -f "$LOG"; else tail -n 200 "$LOG"; fi ;;
   password)
@@ -680,6 +775,13 @@ case "${1:-status}" in
   test-llm) cmd_test_llm ;;
   find-ai) cmd_find_ai ;;
   ai-tool) cmd_ai_tool ;;
+  central-status) cmd_central_status ;;
+  central-expose) cmd_central_expose ;;
+  central-open) cmd_central_open ;;
+  central-setup) cmd_central_setup ;;
+  central-start) cmd_central_start ;;
+  central-stop) cmd_central_stop ;;
+  central-ai) cmd_central_ai ;;
   do) cmd_do "${2:-}" ;;
   ui-status) cmd_ui_status ;;
   ui-logs) cmd_ui_logs ;;
@@ -689,7 +791,13 @@ case "${1:-status}" in
   boot)
     # A lock left by a setup that the reboot interrupted is stale by definition.
     rm -rf "$RUN/setup.lock" "$PIDFILE" "$RUN/op.pid" "$RUN/op.error"
-    [ -f "$ROOTFS/.artex-runtime" ] && [ "$(setting AUTOSTART 1)" = 1 ] && cmd_start >> "$LOGS/boot.log" 2>&1
+    [ -f "$ROOTFS/.artex-runtime" ] && [ "$(setting AUTOSTART 1)" = 1 ] && {
+      cmd_start
+      # Central boots on its own and may come up later.
+      i=0
+      while central_bundled && central ready && [ $i -lt 60 ] && ! central_on; do sleep 10; i=$((i + 1)); done
+      if init_pid >/dev/null; then central_make_room; fi
+    } >> "$LOGS/boot.log" 2>&1
     ;;
   __ns) ns_main "$2" ;;
   __supervise) supervise ;;

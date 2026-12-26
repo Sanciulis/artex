@@ -4,6 +4,11 @@
 # cannot, so /data/artex/state and /data/artex/artex.env stay until the owner
 # deletes them by hand.
 ROOTFS=/data/artex/rootfs
+# Give Central back to its own module, if this one took over from it. Its data in
+# /data/local/central is never touched.
+if [ -f /data/adb/modules/central/.disabled-by-artex ]; then
+  rm -f /data/adb/modules/central/disable /data/adb/modules/central/.disabled-by-artex
+fi
 # Packages can only be removed once Android is up.
 (
   until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 5; done

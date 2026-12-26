@@ -66,6 +66,34 @@ Each one can become:
   text and get a text back. It gets no access to the task or to commands. If the server
   needs a key, it is stored with the tool in the ARTEX database, which the agents can read.
 
+## Central in the same module
+
+Central is a separate personal-server project (files, media, AIs). A build with
+`ARTEX_CENTRAL_ZIP` carries both in one zip, as two compartments:
+
+- ARTEX keeps its Debian chroot and Central its Alpine one, each with its own files.
+  Only `artexctl`, on the Android side, talks to Central, with a fixed list of commands.
+  Nothing in the ARTEX chroot can send them.
+- They share the phone's network, so ARTEX agents can still reach Central's ports on
+  `127.0.0.1`. Central's panel and tools ask for a password, but Ollama has none.
+- The installer disables a separate Central module and leaves its data in
+  `/data/local/central`. It saves a copy of the settings and passwords, not of the
+  files, in `before-artex.tgz` there. Removing this module enables the separate one
+  again; it can take a second reboot to start.
+
+In the app, the **Central** tab:
+
+- starts, stops and opens Central;
+- makes its FreeLLMAPI the main AI of ARTEX, after a test with a real tool call. The
+  requests, targets included, go to the cloud providers registered there;
+- chooses which tools other devices reach: on the Wi-Fi marked as home (always or for
+  a limited time) and through Tailscale. The home network is recognized by the MAC
+  address of its router, which a determined attacker can imitate. A change of network
+  is noticed within about 10 seconds.
+
+`ONE_HEAVY=1` (default) pauses Ollama, Hermes and Minecraft while ARTEX runs, and
+starts them again when it stops.
+
 ## Files
 
 | Path | Content |
@@ -119,4 +147,5 @@ To test the scripts on a PC:
 ARTEX_ANDROID_ARCH=amd64 android/build-module.sh
 sudo android/test-module.sh dist/android/stage-amd64
 node android/test-app.cjs
+sudo unshare -n android/test-central.sh dist/android/stage-amd64   # only for a build with ARTEX_CENTRAL_ZIP
 ```

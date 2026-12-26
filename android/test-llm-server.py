@@ -1,7 +1,7 @@
 """Stand-in for a local model server, used by test-module.sh.
 
 Usage: python3 android/test-llm-server.py PORT LOGFILE [KEY]
-Models: good, small (4K context) and chatty (never calls a tool).
+Models (plus the unlisted auto, like good): good, small (4K context) and chatty (never calls a tool).
 With KEY, requests without it get HTTP 401.
 Logs one line per chat request: model, key, number of tools, size in bytes and
 the role of the last message. A user message with "use phone_ai" makes the model
@@ -48,7 +48,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         model, tools = request['model'], request.get('tools', [])
         with open(sys.argv[2], 'a') as log:
             print(model, self.headers.get('Authorization'), len(tools), len(raw), request['messages'][-1]['role'], file=log)
-        if model not in ('good', 'small', 'chatty'):
+        if model not in ('good', 'small', 'chatty', 'auto'):
             return self.send({'error': {'message': f'model "{model}" not found'}}, 404)
         message = {'role': 'assistant', 'content': 'ok'}
         if not request.get('stream'):

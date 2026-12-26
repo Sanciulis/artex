@@ -52,7 +52,7 @@ input[type=text], input[type=password], input[type=url], select { font:inherit; 
 .secret { font:18px/1.4 monospace; word-break:break-all; background:var(--bg); border-radius:10px; padding:12px; margin:0 0 10px; user-select:all; -webkit-user-select:all; }
 pre { font:12px/1.5 monospace; white-space:pre-wrap; word-break:break-word; margin:0; }
 nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--card); border-top:1px solid var(--line); }
-nav button { border:0; border-radius:0; margin:0; min-height:60px; color:var(--muted); font-weight:500; padding:6px; }
+nav button { font-size:14px; border:0; border-radius:0; margin:0; min-height:60px; color:var(--muted); font-weight:500; padding:6px; }
 nav button[aria-current=page] { color:var(--accent); font-weight:700; }
 [hidden] { display:none !important; }
 </style>
@@ -76,6 +76,35 @@ nav button[aria-current=page] { color:var(--accent); font-weight:700; }
       <div class="step" id="s-install"><span class="mark">1</span><div><h2 data-t="s1"></h2><p class="muted small" data-t="s1d"></p><button id="install" class="main" data-t="install"></button></div></div>
       <div class="step" id="s-password"><span class="mark">2</span><div><h2 data-t="s2"></h2><p class="muted small" data-t="s2d"></p><button id="go-password" class="main" data-t="s2b"></button><button id="keep-password" data-t="s2k"></button></div></div>
       <div class="step" id="s-ai"><span class="mark">3</span><div><h2 data-t="s3"></h2><p class="muted small" data-t="s3d"></p><button id="go-ai" class="main" data-t="s3b"></button><button id="keep-ai" data-t="s3k"></button></div></div>
+    </div>
+  </section>
+
+  <section id="central" hidden>
+    <h1>Central</h1>
+    <p id="c-detail" class="muted"></p>
+    <div id="c-progress" class="card" hidden><p id="c-progress-text"></p><div class="bar"><i id="c-fill"></i></div></div>
+    <div class="card" id="c-main">
+      <button id="c-install" class="main" data-t="cinstall"></button>
+      <button id="c-start" class="main" data-t="cstart"></button>
+      <button id="c-open" class="main" data-t="copen"></button>
+      <button id="c-stop" data-t="cstop"></button>
+    </div>
+    <div class="card" id="c-ai">
+      <h2 data-t="cai"></h2>
+      <p class="muted small" data-t="caid"></p>
+      <button id="c-ai-main" data-t="caib"></button>
+      <p id="c-ai-result" class="small" role="status"></p>
+    </div>
+    <div id="c-exposure">
+      <div class="card">
+        <h2 data-t="cwho"></h2>
+        <p class="muted small" data-t="cwhod"></p>
+        <p id="c-warning" class="notice" hidden></p>
+        <p id="c-network"></p>
+        <button id="c-home"></button>
+      </div>
+      <div id="c-items"></div>
+      <p class="muted small" data-t="cnever"></p>
     </div>
   </section>
 
@@ -129,6 +158,7 @@ nav button[aria-current=page] { color:var(--accent); font-weight:700; }
         <h2 data-t="phone"></h2>
         <div class="switch"><label for="autostart"><span data-t="auto"></span><small data-t="autod"></small></label><input id="autostart" type="checkbox"></div>
         <div class="switch"><label for="wakelock"><span data-t="wake"></span><small data-t="waked"></small></label><input id="wakelock" type="checkbox"></div>
+        <div class="switch" id="heavy-row" hidden><label for="heavy"><span data-t="heavy"></span><small data-t="heavyd"></small></label><input id="heavy" type="checkbox"></div>
         <div class="field"><label for="memory" data-t="mem"></label>
           <select id="memory"><option value="1536">1.5 GB</option><option value="2048">2 GB</option><option value="2560">2.5 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="0" data-t="nolimit"></option></select><span class="muted small" id="memory-now"></span></div>
       </div>
@@ -149,7 +179,7 @@ nav button[aria-current=page] { color:var(--accent); font-weight:700; }
   </section>
 </main>
 <nav>
-  <button data-page="home" data-t="nhome"></button><button data-page="access" data-t="npass"></button><button data-page="settings" data-t="nset"></button><button data-page="logs" data-t="nlogs"></button>
+  <button data-page="home" data-t="nhome"></button><button data-page="central" id="nav-central" hidden>Central</button><button data-page="access" data-t="npass"></button><button data-page="settings" data-t="nset"></button><button data-page="logs" data-t="nlogs"></button>
 </nav>
 
 <script>
@@ -194,6 +224,16 @@ var TEXT = {
     mem:"Memory limit", memnow:"{b} MB free now.", nolimit:"No limit", save:"Save", saved:"Settings saved.", savedre:"Settings saved. Restarting ARTEX to apply them.",
     repair:"Reinstall the programs", repaird:"Use it if ARTEX stops working. Downloads everything again and keeps your data.", repairb:"Reinstall", sure:"Tap again to confirm",
     logs:"Logs", logsd:"Useful when something goes wrong. Check for private data before sharing.", refresh:"Refresh", empty:"Nothing here yet.",
+    cinstall:"Install Central", cstart:"Start Central", copen:"Open Central", cstop:"Stop Central",
+    c_not_installed:"Your personal server: files, media, notifications and AIs. It stays in its own compartment, apart from ARTEX.", c_stopped:"Stopped. Your files are kept.", c_running:"Running, in its own compartment. ARTEX has no access to its files.",
+    c_separate:"The separate Central module is still active. Restart the phone to use the one that comes with ARTEX. If it stays like this, disable the old one in Magisk.",
+    c_loading:"Checking…", c_setup:"Installing Central…", c_starting:"Starting Central…", c_stopping:"Stopping Central…",
+    cai:"AI of Central in ARTEX", caid:"Uses FreeLLMAPI as the main AI of ARTEX. It takes little memory, but sends what ARTEX does, including targets, to the free cloud providers you registered there.", caib:"Use FreeLLMAPI in ARTEX", caion:"✓ ARTEX uses FreeLLMAPI", caitest:"Testing with a real question…", caineed:"Start ARTEX first.", caiok:"Ready. Answered in {s} s. Restarting ARTEX to apply it.",
+    e_no_freellmapi:"FreeLLMAPI is not installed or did not start. Open Central and check it under Tools.", e_no_account:"FreeLLMAPI has no key yet. Open it in Central, create the account and register a provider.", e_free_refused:"FreeLLMAPI could not answer. Open it in Central and register a free key from a provider. {a}",
+    cwho:"Who can reach it", cwhod:"Everything starts closed. Open only what you use, one by one.", cnever:"Always closed to other devices: ARTEX, the databases, Ollama, FreeLLMAPI and Hermes. Nothing opens directly to the Internet.",
+    cnowifi:"You are not on Wi-Fi.", chomeyes:"{n} is marked as your home.", chomeno:"{n} is not marked as your home, so nothing is open on it.", cthis:"This Wi-Fi", chome:"This is my home Wi-Fi", cunhome:"This is not my home", cnobarrier:"The barrier is not working on this phone. Services may be reachable by anyone on the same Wi-Fi.",
+    wifi:"Home Wi-Fi", w0:"Closed", w60:"Open for 1 hour", w1440:"Open for 1 day", w_1:"Always, at home", wuntil:"Open until {t}", tail:"My devices, through Tailscale", ctailoff:"Tailscale is refusing connections, because the port lock did not work.",
+    heavy:"One heavy program at a time", heavyd:"Pauses Ollama, Hermes and Minecraft while ARTEX runs, and starts them again afterwards.",
     failed:"It did not work: {a}", nobrowser:"No browser found. Install one to open the console."
   },
   pt: {
@@ -234,6 +274,16 @@ var TEXT = {
     mem:"Limite de memória", memnow:"{b} MB livres agora.", nolimit:"Sem limite", save:"Salvar", saved:"Ajustes salvos.", savedre:"Ajustes salvos. Reiniciando o ARTEX para aplicar.",
     repair:"Reinstalar os programas", repaird:"Use se o ARTEX parar de funcionar. Baixa tudo de novo e mantém seus dados.", repairb:"Reinstalar", sure:"Toque de novo para confirmar",
     logs:"Registros", logsd:"Ajudam quando algo dá errado. Confira se há dados privados antes de compartilhar.", refresh:"Atualizar", empty:"Ainda não há nada aqui.",
+    cinstall:"Instalar o Central", cstart:"Ligar o Central", copen:"Abrir o Central", cstop:"Desligar o Central",
+    c_not_installed:"Seu servidor pessoal: arquivos, mídia, avisos e IAs. Fica em um compartimento próprio, separado do ARTEX.", c_stopped:"Desligado. Seus arquivos estão guardados.", c_running:"Funcionando, em um compartimento próprio. O ARTEX não acessa os arquivos dele.",
+    c_separate:"O módulo separado do Central ainda está ativo. Reinicie o celular para usar o que vem com o ARTEX. Se continuar assim, desative o antigo no Magisk.",
+    c_loading:"Verificando…", c_setup:"Instalando o Central…", c_starting:"Ligando o Central…", c_stopping:"Desligando o Central…",
+    cai:"IA do Central no ARTEX", caid:"Usa o FreeLLMAPI como IA principal do ARTEX. Gasta pouca memória, mas envia o que o ARTEX faz, inclusive os alvos, aos provedores gratuitos na nuvem que você cadastrou nele.", caib:"Usar o FreeLLMAPI no ARTEX", caion:"✓ O ARTEX usa o FreeLLMAPI", caitest:"Testando com uma pergunta de verdade…", caineed:"Inicie o ARTEX primeiro.", caiok:"Pronto. Respondeu em {s} s. Reiniciando o ARTEX para aplicar.",
+    e_no_freellmapi:"O FreeLLMAPI não está instalado ou não ligou. Abra o Central e confira em Ferramentas.", e_no_account:"O FreeLLMAPI ainda não tem chave. Abra ele no Central, crie a conta e cadastre um provedor.", e_free_refused:"O FreeLLMAPI não conseguiu responder. Abra ele no Central e cadastre a chave gratuita de um provedor. {a}",
+    cwho:"Quem pode acessar", cwhod:"Tudo começa fechado. Abra só o que você usa, um por um.", cnever:"Sempre fechados para outros aparelhos: ARTEX, bancos de dados, Ollama, FreeLLMAPI e Hermes. Nada abre direto para a Internet.",
+    cnowifi:"Você não está no Wi-Fi.", chomeyes:"{n} está marcado como sua casa.", chomeno:"{n} não está marcado como sua casa, então nada está aberto nele.", cthis:"Este Wi-Fi", chome:"Este é o Wi-Fi da minha casa", cunhome:"Esta não é a minha casa", cnobarrier:"A barreira não está funcionando neste celular. Quem estiver no mesmo Wi-Fi pode alcançar os serviços.",
+    wifi:"Wi-Fi de casa", w0:"Fechado", w60:"Aberto por 1 hora", w1440:"Aberto por 1 dia", w_1:"Sempre, em casa", wuntil:"Aberto até {t}", tail:"Meus aparelhos, pelo Tailscale", ctailoff:"O Tailscale está recusando conexões, porque a trava de portas não funcionou.",
+    heavy:"Um programa pesado por vez", heavyd:"Pausa o Ollama, o Hermes e o Minecraft enquanto o ARTEX funciona e religa depois.",
     failed:"Não funcionou: {a}", nobrowser:"Nenhum navegador encontrado. Instale um para abrir o console."
   }
 };
@@ -278,6 +328,12 @@ var REASONS = [
   [/^the AI server does not have/, "a IA não tem mais esse modelo. Procure de novo."],
   [/^could not save the tool/, "não foi possível salvar a ferramenta."],
   [/^ARTEX is not running/, "o ARTEX não está funcionando. Inicie e tente de novo."],
+  [/^Central is not running/, "o Central está desligado."],
+  [/^Central is not part/, "o Central não faz parte deste módulo, ou o módulo separado dele ainda está ativo."],
+  [/^Central was not installed/, "o Central não foi instalado. Confira o Wi-Fi e tente de novo."],
+  [/^Central did not start/, "o Central não ligou. Veja os Registros."],
+  [/^Central did not stop/, "o Central não desligou por completo. Reinicie o celular."],
+  [/^the test did not run/, "o teste não pôde ser feito."],
   [/^the address/, "o endereço deve começar com http:// ou https:// e não ter espaços."]
 ];
 function translate(text) {
@@ -313,7 +369,7 @@ function poll() {
       state = r.code === 90 || r.code === 2 ? "reboot" : "noroot";
     }
     render();
-    if (status) timer = setTimeout(poll, BUSY.indexOf(state) >= 0 ? 2000 : 8000);
+    if (status) timer = setTimeout(poll, BUSY.indexOf(state) >= 0 || status.central_op ? 2000 : 8000);
   });
 }
 window.artexVisible = function (on) { visible = on; if (on) poll(); };
@@ -358,7 +414,8 @@ function render() {
     $("memory-now").textContent = fill(T.memnow, { b: status.available_mb });
     if (!formLoaded) loadForm();
     if (status.error && !busy && status.error !== shownError) { shownError = status.error; notice(fill(T.failed, { a: translate(status.error) })); }
-    if (busy) shownError = "";
+    if (busy || status.central_op) shownError = "";
+    centralTick();
   }
 }
 
@@ -496,6 +553,7 @@ function loadForm() {
   shownProvider = status.provider;
   $("autostart").checked = status.autostart;
   $("wakelock").checked = status.wakelock;
+  $("heavy").checked = status.one_heavy !== false;
   if (!$("memory").querySelector('option[value="' + status.memory_limit_mb + '"]')) {
     var extra = document.createElement("option");
     extra.value = status.memory_limit_mb; extra.textContent = status.memory_limit_mb + " MB";
@@ -511,7 +569,8 @@ $("settings-form").onsubmit = function (event) {
   if (isLocal() && !(localUrl() && $("model").value.trim())) return notice(T.needlocal);
   var lines = [
     "ARTEX_LLM_PROVIDER=" + provider, "ARTEX_LLM_MODEL=" + $("model").value.trim(), "ARTEX_LLM_BASE_URL=" + $("url").value.trim(),
-    "AUTOSTART=" + ($("autostart").checked ? 1 : 0), "WAKELOCK=" + ($("wakelock").checked ? 1 : 0), "MEMORY_LIMIT_MB=" + $("memory").value
+    "AUTOSTART=" + ($("autostart").checked ? 1 : 0), "WAKELOCK=" + ($("wakelock").checked ? 1 : 0), "MEMORY_LIMIT_MB=" + $("memory").value,
+    "ONE_HEAVY=" + ($("heavy").checked ? 1 : 0)
   ];
   if (isLocal()) lines.push("ARTEX_LLM_CONTEXT_K=" + $("context").value);
   /* A saved key belongs to the address it was saved for. */
@@ -606,17 +665,126 @@ $("find").onclick = function () {
   });
 };
 
+/* ---- Central, the other compartment ---- */
+var central = null, centralBusy = false, centralOp = "", centralSeen = "";
+function loadCentral() {
+  run("central-status").then(function (r) {
+    /* An answer older than a change the person just made would undo it on screen. */
+    if (centralBusy) return;
+    try { central = JSON.parse(r.output); } catch (e) { central = null; }
+    renderCentral();
+  });
+}
+/* Runs after each status: follows long operations and refreshes the open page. */
+function centralTick() {
+  var ended = centralOp && !status.central_op;
+  centralOp = status.central_op || "";
+  if (central === null || ended || (!$("central").hidden && !centralOp && !centralBusy)) loadCentral();
+  else renderCentral();
+}
+function renderCentral() {
+  var there = !!central && central.state !== "absent", now = central ? central.state : "loading", view = central && central.exposure;
+  show("nav-central", there);
+  show("heavy-row", there && now !== "not_installed");
+  if (!there) return;
+  $("c-detail").textContent = centralOp ? "" : T["c_" + now];
+  show("c-progress", !!centralOp);
+  if (centralOp) {
+    $("c-progress-text").textContent = { "central-setup": T.c_setup, "central-start": T.c_starting, "central-stop": T.c_stopping }[centralOp];
+    $("c-fill").style.width = (centralOp === "central-setup" ? 5 + (status.step || 0) * 18 : 50) + "%";
+  }
+  show("c-main", !centralOp && now !== "separate");
+  show("c-install", now === "not_installed"); show("c-start", now === "stopped");
+  show("c-open", now === "running"); show("c-stop", now === "running");
+  show("c-ai", !centralOp && now === "running");
+  show("c-exposure", !centralOp && now === "running" && !!view);
+  var using = status && status.provider === "local" && status.base_url === "http://127.0.0.1:3001/v1";
+  $("c-ai-main").textContent = using ? T.caion : T.caib;
+  /* Rebuild the list only when something changed, so an open menu is not closed. */
+  if (view && JSON.stringify(view) !== centralSeen) { centralSeen = JSON.stringify(view); renderExposure(view); }
+}
+function expose(change) {
+  centralBusy = true;
+  Array.prototype.forEach.call(document.querySelectorAll("#c-exposure button, #c-exposure select, #c-exposure input"), function (el) { el.disabled = true; });
+  run("central-expose", JSON.stringify(change) + "\n").then(function (r) {
+    var view = null;
+    centralBusy = false; centralSeen = "";
+    try { view = JSON.parse(r.output); } catch (e) { notice(fill(T.failed, { a: reason(r.output.replace(/ERRO: /, "")) })); }
+    if (view) central.exposure = view;
+    renderCentral();
+  });
+}
+function renderExposure(view) {
+  var net = view.rede, name = net && (net.nome || T.cthis + " (" + net.roteador + ")");
+  $("c-warning").textContent = !view.barreira ? T.cnobarrier : view.tailscale && !view.tail_protegido ? T.ctailoff : "";
+  show("c-warning", !!$("c-warning").textContent);
+  $("c-network").textContent = net ? fill(net.casa ? T.chomeyes : T.chomeno, { n: name }) : T.cnowifi;
+  show("c-home", !!net);
+  $("c-home").disabled = false;
+  $("c-home").textContent = net && net.casa ? T.cunhome : T.chome;
+  $("c-home").className = net && !net.casa ? "main" : "";
+  $("c-home").onclick = function () { expose({ casa: !net.casa }); };
+  $("c-items").textContent = "";
+  view.itens.forEach(function (item) {
+    var box = element("div", "", "card"), n = 0;
+    box.appendChild(element("h2", item.nome));
+    if (item.wifi !== null) {
+      var label = element("label", T.wifi), select = element("select"), choices = [["0", T.w0], ["60", T.w60], ["1440", T.w1440], ["-1", T.w_1]];
+      if (item.id === "mcp") choices = [choices[0], choices[3]];
+      if (item.wifi > 0) choices.splice(1, 0, ["now", fill(T.wuntil, { t: new Date(item.wifi * 1000).toLocaleString(document.documentElement.lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) })]);
+      choices.forEach(function (c) { var o = element("option", c[1]); o.value = c[0]; select.appendChild(o); });
+      select.value = item.wifi > 0 ? "now" : String(item.wifi);
+      select.id = "wifi-" + item.id; label.htmlFor = select.id;
+      select.onchange = function () { if (select.value !== "now") expose({ id: item.id, meio: "wifi", valor: +select.value }); };
+      box.appendChild(label); box.appendChild(select); n++;
+    }
+    if (view.tailscale) {
+      var row = element("div", "", "switch"), text = element("label", T.tail), check = element("input");
+      check.type = "checkbox"; check.checked = item.tail; check.id = "tail-" + item.id; text.htmlFor = check.id;
+      check.onchange = function () { expose({ id: item.id, meio: "tail", valor: check.checked }); };
+      row.style.margin = n ? "12px 0 0" : "0"; row.appendChild(text); row.appendChild(check); box.appendChild(row); n++;
+    }
+    if (n) $("c-items").appendChild(box);
+  });
+}
+function centralOperation(name) {
+  notice("");
+  run("do central-" + name).then(function (r) {
+    if (r.code !== 0) notice(fill(T.failed, { a: reason(r.output) }));
+    poll();
+  });
+}
+$("c-install").onclick = function () { centralOperation("setup"); };
+$("c-start").onclick = function () { centralOperation("start"); };
+$("c-stop").onclick = function () { centralOperation("stop"); };
+$("c-open").onclick = function () { run("central-open").then(function (r) { if (r.code !== 0) notice(fill(T.failed, { a: reason(r.output) })); }); };
+$("c-ai-main").onclick = function () {
+  function result(text) { $("c-ai-result").textContent = text; $("c-ai-main").disabled = false; }
+  if (state !== "running") return result(T.caineed);
+  result(T.caitest);
+  $("c-ai-main").disabled = true;
+  run("central-ai").then(function (r) {
+    var answer;
+    try { answer = JSON.parse(r.output.trim().split("\n").pop()); } catch (e) { return result(fill(T.failed, { a: reason(r.output) })); }
+    if (!answer.ok) return result(fill(answer.error === "refused" ? T.e_free_refused : T["e_" + answer.error], { a: answer.detail }));
+    result(fill(T.caiok, { s: answer.seconds }));
+    formLoaded = false;
+    operation("restart");
+  });
+};
+
 /* ---- Logs and navigation ---- */
 function loadLogs() { run("ui-logs").then(function (r) { $("log-text").textContent = r.output.trim() || T.empty; }); }
 $("refresh").onclick = loadLogs;
 $("copy-logs").onclick = function () { ArtexNative.copy($("log-text").textContent); notice(T.copied, true); };
 function page(name) {
-  ["home", "access", "settings", "logs"].forEach(function (id) { show(id, id === name); });
+  ["home", "central", "access", "settings", "logs"].forEach(function (id) { show(id, id === name); });
   Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
     if (b.getAttribute("data-page") === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   notice(""); hideSecret();
   if (name === "logs") loadLogs();
+  if (name === "central") loadCentral();
   window.scrollTo(0, 0);
 }
 Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.onclick = function () { page(b.getAttribute("data-page")); }; });

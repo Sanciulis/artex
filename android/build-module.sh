@@ -3,6 +3,7 @@
 #
 #   android/build-module.sh            Build the console, the binary and the zip
 #   ARTEX_SKIP_FRONTEND=1 ...          Reuse web/out from an earlier build
+#   ARTEX_CENTRAL_ZIP=file.zip ...     Also bundle the Central module (v0.13.0 or newer)
 #   ARTEX_ANDROID_ARCH=amd64 ...       x86-64 payload, only to test the scripts on a PC
 #
 # Needs Go, Node 22, curl, jq, zip and the packages listed in build-app.sh. No Docker: the Debian base is one pinned
@@ -13,7 +14,7 @@ cd "$(dirname "$0")/.."
 root=$PWD
 arch=${ARTEX_ANDROID_ARCH:-arm64}
 version=${ARTEX_BUILD_VERSION:-v0.3.32-failsafe.3}
-module_version_code=4
+module_version_code=5
 out=$root/dist/android
 stage=$out/stage-$arch
 
@@ -24,7 +25,7 @@ case "$arch" in
   *) echo "unsupported architecture: $arch" >&2; exit 1 ;;
 esac
 
-for tool in go curl jq zip sha256sum; do
+for tool in go curl jq zip unzip sha256sum; do
   command -v "$tool" > /dev/null || { echo "$tool not found" >&2; exit 1; }
 done
 
@@ -42,6 +43,20 @@ cp -R android/module/. "$stage/"
 rm "$stage/module.prop.in"
 sed -e "s/@VERSION@/$version/" -e "s/@VERSION_CODE@/$module_version_code/" \
   android/module/module.prop.in > "$stage/module.prop"
+
+# Central is a separate project, so its files are not in this repository. Its tree is
+# used as it is, minus what only its own installer needs.
+if [ -n "${ARTEX_CENTRAL_ZIP:-}" ]; then
+  unzip -q "$ARTEX_CENTRAL_ZIP" -d "$stage/central"
+  (cd "$stage/central" && sha256sum -c --quiet MANIFEST)
+  grep -q 'exposicao' "$stage/central/central.sh" || { echo "Central is too old; use v0.13.0 or newer" >&2; exit 1; }
+  sed -n 's/^version=//p' "$stage/central/module.prop" > "$stage/central/VERSION"
+  rm -rf "$stage/central/META-INF" "$stage/central/system" "$stage/central/ferramentas" \
+    "$stage/central/module.prop" "$stage/central/customize.sh" "$stage/central/uninstall.sh" "$stage/central/action.sh"
+  (cd "$stage/central" && find . -type f ! -path ./MANIFEST -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum > MANIFEST)
+  # shellcheck disable=SC2016
+  printf '#!/system/bin/sh\nexec sh /data/adb/modules/artex/central/central.sh "$@"\n' > "$stage/system/bin/central"
+fi
 
 CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -buildvcs=false -tags embedui \
   -ldflags="-s -w -buildid= -X main.version=$version" -o "$stage/payload/artex" ./cmd/artex
