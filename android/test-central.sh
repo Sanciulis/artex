@@ -42,7 +42,7 @@ svc() { sh "$CENTRAL_HERE/svc" "$@"; }
 check 'not installed is reported' status '.state == "not_installed" and .exposure == null'
 check 'install through the app' ctl 'do' central-setup
 sleep 1
-check 'running after the install' status '.state == "running" and (.exposure.itens | length) > 0 and .version == "v0.13.0"'
+check 'running after the install' status '.state == "running" and (.exposure.itens | length) > 0 and .version == "v0.14.0"'
 check 'the end of the operation is reported' sh -c "'$ARTEX_BB' sh '$ARTEX_MODDIR/artexctl.sh' ui-status | jq -e '.central_op == \"\" and .one_heavy and .error == \"\"'"
 touch "$work"/state/installed/{nextcloud,ollama,hermes,freellmapi}
 check 'a tool is opened to Tailscale' sh -c "echo '{\"id\":\"nextcloud\",\"meio\":\"tail\",\"valor\":true}' | '$ARTEX_BB' sh '$ARTEX_MODDIR/artexctl.sh' central-expose | jq -e '.itens[] | select(.id == \"nextcloud\") | .tail'"
@@ -51,27 +51,29 @@ check 'open the panel' ctl central-open
 
 # One heavy program at a time. 8787 stands for ARTEX.
 up() { [ -n "$(ls "$work/state/run/$1".*.pid 2>/dev/null)" ]; }
-svc start ollama; svc start hermes; svc stop hermes; touch "$work/state/enabled/minecraft"
-check 'Ollama is running' up ollama
+touch "$work/state/installed/minecraft"
+svc start ollama; svc start hermes; svc start minecraft; svc stop minecraft
+check 'Hermes is running' up hermes
 eval "$(sed -n '/^setting()/,/^}/p; /^central_separate/,/^central_give_back/p' "$ARTEX_MODDIR/artexctl.sh" | sed 's/^central() .*/central() { "$ARTEX_BB" sh "$ARTEX_MODDIR\/central\/central.sh" "$@"; }/')"
 MODDIR=$ARTEX_MODDIR ENV_FILE=$work/artex/artex.env CENTRAL_OLD=$ARTEX_CENTRAL_OLD
 say() { echo "$*"; }
-check 'starting ARTEX pauses Ollama' central_make_room
-check 'Ollama is paused' not up ollama
-check 'it stays marked to start with the phone' test -f "$work/state/enabled/ollama"
-check 'a heavy tool is refused meanwhile' not svc start ollama
-check 'a tool the person had stopped stays stopped' not test -f "$work/state/pausadas/hermes"
+check 'starting ARTEX pauses Hermes' central_make_room
+check 'Hermes is paused' not up hermes
+check 'Ollama stays on for private and backup answers' up ollama
+check 'it stays marked to start with the phone' test -f "$work/state/enabled/hermes"
+check 'a heavy tool is refused meanwhile' not svc start hermes
+check 'a tool the person had stopped stays stopped' not test -f "$work/state/pausadas/minecraft"
 touch -d '10 minutes ago' "$work/state/um-por-vez"
 python3 -m http.server 8787 --bind 127.0.0.1 -d "$work/srv" > /dev/null 2>&1 & artex=$!
 sleep 1
-check 'still refused while ARTEX is up' not svc start ollama
+check 'still refused while ARTEX is up' not svc start hermes
 kill $artex; wait $artex 2>/dev/null
-check 'stopping ARTEX brings Ollama back' central_give_back
-check 'Ollama is running again' up ollama
-check 'Hermes was not started' not up hermes
+check 'stopping ARTEX brings Hermes back' central_give_back
+check 'Hermes is running again' up hermes
+check 'Minecraft was not started' not up minecraft
 echo ONE_HEAVY=0 > "$work/artex/artex.env"
 central_make_room > /dev/null
-check 'the rule can be turned off' up ollama
+check 'the rule can be turned off' up hermes
 
 check 'the AI needs ARTEX running' not ctl central-ai
 # ARTEX runs only with its chroot, so replace the two calls that enter it.

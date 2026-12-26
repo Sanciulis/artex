@@ -56,7 +56,7 @@ AUTOSTART=1
 # Keep the CPU awake while ARTEX runs. Tasks stall in deep sleep without it,
 # but it drains the battery.
 WAKELOCK=0
-# With Central on this phone: pause its heavy tools (Ollama, Hermes, Minecraft)
+# With Central on this phone: pause its heavy tools (Hermes, Minecraft)
 # while ARTEX runs, because they do not fit in memory together.
 ONE_HEAVY=1
 # Cap for everything ARTEX runs together, in MiB (0 disables it).

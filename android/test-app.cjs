@@ -49,7 +49,7 @@ p=await open({...base,toolFail:1,found:{servers:[],tool:'http://127.0.0.1:4000/v
 p=await open({...base,state:'stopped'});await p.click('nav [data-page=settings]');await p.click('#find');assert.match(await found(),/Inicie o ARTEX/);
 // Central: exposure, its AI and long operations.
 const exposure={itens:[{id:'nextcloud',nome:'Nextcloud',porta:8080,ligada:true,wifi:-1,tail:true},{id:'jellyfin',nome:'Jellyfin',porta:8096,ligada:true,wifi:Math.floor(Date.now()/1000)+3600,tail:false},{id:'painel',nome:'Painel da Central',porta:8088,ligada:true,wifi:null,tail:false},{id:'mcp',nome:'Conexão com IA (MCP)',porta:8089,ligada:true,wifi:0,tail:false}],tailscale:true,tail_protegido:true,barreira:true,rede:{nome:'Casa <b>5G</b>',roteador:'192.168.0.1',casa:false},casas:0};
-const withCentral=(over,st={})=>({...base,one_heavy:true,central_op:'',...st,central:{state:'running',version:'v0.13.0',exposure:{...exposure,...over}}});
+const withCentral=(over,st={})=>({...base,one_heavy:true,central_op:'',...st,central:{state:'running',version:'v0.14.0',exposure:{...exposure,...over}}});
 const wait=()=>p.waitForTimeout(60);
 p=await open(withCentral({}),2100);await p.click('#nav-central');await wait();await shot(p,'exposure');
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'exposure overflow');
@@ -62,9 +62,9 @@ await p.evaluate(()=>{S.ai={ok:false,error:'refused',detail:'no provider',models
 await p.evaluate(()=>{S.ai={ok:true,models:[],context:null,seconds:3}});await p.click('#c-ai-main');await wait();assert.match(await p.textContent('#c-ai-result'),/Respondeu em 3 s/);assert(await p.evaluate(()=>calls.some(c=>c[0]==='do restart')));
 await p.click('#c-stop');assert(await p.evaluate(()=>calls.some(c=>c[0]==='do central-stop')));
 p=await open(withCentral({barreira:false,rede:null}));await p.click('#nav-central');await wait();assert.match(await p.textContent('#c-warning'),/barreira não está/);assert.match(await p.textContent('#c-network'),/não está no Wi-Fi/);
-p=await open({...base,central:{state:'not_installed',version:'v0.13.0',exposure:null}});await p.click('#nav-central');await wait();assert(await p.isVisible('#c-install')&&await p.isHidden('#c-exposure')&&await p.isHidden('#c-ai'));
+p=await open({...base,central:{state:'not_installed',version:'v0.14.0',exposure:null}});await p.click('#nav-central');await wait();assert(await p.isVisible('#c-install')&&await p.isHidden('#c-exposure')&&await p.isHidden('#c-ai'));
 p=await open({...withCentral({}),central_op:'central-setup',step:2});await p.click('#nav-central');await wait();assert.match(await p.textContent('#c-progress-text'),/Instalando/);assert(await p.isHidden('#c-main'));
-p=await open({...base,central:{state:'separate',version:'v0.13.0',exposure:null}});await p.click('#nav-central');await wait();assert.match(await p.textContent('#c-detail'),/Reinicie o celular/);assert(await p.isHidden('#c-main'));
+p=await open({...base,central:{state:'separate',version:'v0.14.0',exposure:null}});await p.click('#nav-central');await wait();assert.match(await p.textContent('#c-detail'),/Reinicie o celular/);assert(await p.isHidden('#c-main'));
 p=await open({...base,central:{state:'absent',version:'',exposure:null}});await wait();assert(await p.isHidden('#nav-central'));
 p=await open(withCentral({},{one_heavy:false}));await p.click('nav [data-page=settings]');assert(await p.isVisible('#heavy'));assert(!(await p.isChecked('#heavy')));await p.click('#save-settings');await wait();assert.match(await p.evaluate(()=>calls.find(c=>c[0]==='set')[1]),/ONE_HEAVY=0/);
 assert.deepEqual(errs,[]);console.log('ui ok');await b.close()})().catch(e=>{console.error(e);process.exit(1)});

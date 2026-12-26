@@ -91,8 +91,15 @@ In the app, the **Central** tab:
   address of its router, which a determined attacker can imitate. A change of network
   is noticed within about 10 seconds.
 
-`ONE_HEAVY=1` (default) pauses Ollama, Hermes and Minecraft while ARTEX runs, and
-starts them again when it stops.
+`ONE_HEAVY=1` (default) pauses Hermes and Minecraft while ARTEX runs, and starts them
+again when it stops. Ollama stays on (Central v0.14.0), because it is small until a
+model is loaded: Central unloads models when ARTEX starts and then loads only one that
+fits in the free memory.
+
+In Central's chat, the phone's model answers when the external AI fails, and **Private**
+keeps a question on the phone: if the local model fails, the answer is an error. Neither
+applies to ARTEX tasks. A planner request has about 15K tokens, too much for a model that
+fits on this phone, so a task sends what it reads to the AI chosen for ARTEX.
 
 ## Files
 
