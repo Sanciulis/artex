@@ -33,7 +33,7 @@ Use this file as a concise entry point for AI agents and LLMs working with this 
 - `internal/englishguard/`: CI test enforcing English-only shipped source (`ci/english_allowlist.txt`).
 - `internal/toolguard/`: Per-command memory, timeout, and PID limits for Bash and script tools.
 - `web/`: Next.js 16 / React 19 static-exported console embedded into the Go binary via `-tags embedui`.
-- `skills/`: Agent skills (`api-recon`, `explain-results`, `home-check`, `nuclei-scan`, `playwright-cli`, `scopesentry`, `start-home-check`).
+- `skills/`: Agent skills (`api-recon`, `explain-results`, `home-check`, `nuclei-scan`, `playwright-cli`, `scopesentry`, `skill-maker`, `start-home-check`).
 - `Dockerfile.safe`, `docker-compose.safe.yml`, `Makefile`: Source-built, digest-pinned container distribution and `make verify` checks.
 
 ## Non-Negotiable Repository Invariants

@@ -361,6 +361,7 @@ var builtinSkillVisibility = map[string][]string{
 	"home-check":       {"worker"},
 	"start-home-check": {"auto"},
 	"explain-results":  {"auto"},
+	"skill-maker":      {"auto"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
