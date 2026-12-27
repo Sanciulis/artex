@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 - **Home network skills**: `home-check` gives workers one read-only command that checks a router, another device or the list of devices on a private network, and prints what to record and report. `start-home-check` lets Auto turn a chat request into a real task, and `explain-results` has it explain a task's results in plain words. All three are short, for small and free models, and are on by default for those agents.
 - **`skill-maker` skill**: lets Auto write a new skill from one sentence in the chat, with a fixed short format. The user still reads it and ticks its agent before it works.
+- **`bug-bounty-meta` skill**: bounds work on Meta's bug bounty program to its rules of engagement (own test accounts only, no DoS or automated scanning, no social engineering), requires live scope confirmation, and hands the report to the user instead of emailing Meta.
 
 ## [v0.3.32-failsafe.3] - 2026-12-09
 
