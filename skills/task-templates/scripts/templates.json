@@ -1,0 +1,1178 @@
+[
+{
+"cat": "web",
+"name": "Surface and technology recon",
+"obj": "Identify the pages, technologies, server and response headers of <target>, and map the visible attack surface.",
+"id": "web-01",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Security headers review",
+"obj": "Check <target> for missing or weak security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy) and for missing cookie flags.",
+"id": "web-02",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Authentication flow review",
+"obj": "Review the login flow of <target>: how the session is set, the cookie flags, and whether error messages reveal that an account exists.",
+"id": "web-03",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Session management review",
+"obj": "Check how <target> issues, renews and expires sessions, and whether logout really invalidates the session.",
+"id": "web-04",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Access control / IDOR check",
+"obj": "Using two of the owner's own test accounts, check whether one account can reach another account's objects by changing an id or path on <target>. Stop at the smallest proof and never read or change real data.",
+"id": "web-05",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Privilege escalation review",
+"obj": "Using the owner's own accounts, check whether a normal user of <target> can reach admin-only pages or actions by direct URL or parameter.",
+"id": "web-06",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Reflected input handling",
+"obj": "Test whether user input is reflected unsafely on <target>, using safe non-destructive markers, and stop at proof of reflection.",
+"id": "web-07",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Stored input handling",
+"obj": "In the owner's own account, check whether content submitted on <target> is stored and rendered unsafely, using safe markers.",
+"id": "web-08",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Open redirect check",
+"obj": "Check whether redirect parameters on <target> can send a user to an external site.",
+"id": "web-09",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "CORS policy review",
+"obj": "Check the CORS configuration of <target> for overly broad origins or credentialed cross-origin access.",
+"id": "web-10",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "File upload review",
+"obj": "In the owner's account on <target>, check which file types and sizes the upload accepts and how uploaded files are served; upload nothing harmful.",
+"id": "web-11",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Password reset flow review",
+"obj": "Using only the owner's accounts, review the password-reset flow of <target> for token strength, token reuse and account disclosure.",
+"id": "web-12",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Registration flow review",
+"obj": "Review the signup flow of <target> for weak validation, account enumeration and missing email verification.",
+"id": "web-13",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Rate limiting and lockout",
+"obj": "At low volume, check whether <target> limits repeated login or form attempts; do not run a brute force or a flood.",
+"id": "web-14",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Error and debug exposure",
+"obj": "Look for verbose errors, stack traces or debug pages on <target> that leak paths, versions or secrets.",
+"id": "web-15",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Sensitive files exposure",
+"obj": "Check <target> for exposed config, backup, .env, .git or directory-listing pages.",
+"id": "web-16",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Client-side secrets",
+"obj": "Review the JavaScript of <target> for hard-coded keys, tokens or internal endpoints.",
+"id": "web-17",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Cookie and storage review",
+"obj": "Check the cookies and browser storage set by <target> for sensitive data and missing flags.",
+"id": "web-18",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Clickjacking review",
+"obj": "Check whether <target> can be framed and lacks framing protection.",
+"id": "web-19",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "web",
+"name": "Business-logic review",
+"obj": "Using the owner's accounts on <target>, look for logic flaws (skipping steps, negative values, reusing a one-time action); make no change that cannot be undone.",
+"id": "web-20",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "api",
+"name": "API endpoint enumeration",
+"obj": "Enumerate the endpoints and methods of the <target> API from its own app and docs; do not fuzz at high volume.",
+"id": "api-01",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "API authentication review",
+"obj": "Check how the <target> API authenticates calls and whether any endpoint works without a token.",
+"id": "api-02",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "Object-level authorization (BOLA)",
+"obj": "Using two of the owner's test accounts, check whether the <target> API lets one account read or change another's objects by id. Stop at proof.",
+"id": "api-03",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "Function-level authorization",
+"obj": "Check whether a non-privileged token can call admin or privileged functions of the <target> API.",
+"id": "api-04",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "Mass assignment review",
+"obj": "In the owner's account, check whether the <target> API accepts extra object fields (role, owner, is_admin) that it should ignore.",
+"id": "api-05",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "API rate limiting review",
+"obj": "At low volume, check whether the <target> API limits requests; do not flood.",
+"id": "api-06",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "GraphQL review",
+"obj": "If <target> exposes GraphQL, check introspection, query depth and whether it exposes more than the UI uses.",
+"id": "api-07",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "api",
+"name": "API data exposure",
+"obj": "Check whether <target> API errors or responses leak stack traces, internal ids or more data than needed.",
+"id": "api-08",
+"level": "core",
+"std": "OWASP API Security Top 10"
+},
+{
+"cat": "svc",
+"name": "Port and service identification",
+"obj": "Identify the open ports and services on <target> and their versions, and report what is exposed.",
+"id": "svc-01",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "TLS configuration review",
+"obj": "Check the certificate and the TLS protocols and ciphers of <target> for expiry, weak protocols and weak ciphers.",
+"id": "svc-02",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "SSH exposure review",
+"obj": "Identify the SSH service, version and auth methods on <target>; do not try passwords.",
+"id": "svc-03",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "FTP exposure review",
+"obj": "Check whether <target> exposes FTP, whether anonymous login is allowed, and whether it is unencrypted.",
+"id": "svc-04",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "SMB sharing review",
+"obj": "Check <target> for exposed SMB shares and their access; change no files.",
+"id": "svc-05",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "RDP exposure review",
+"obj": "Check whether <target> exposes Remote Desktop and how it is configured; do not try passwords.",
+"id": "svc-06",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "Database exposure review",
+"obj": "Check whether <target> exposes a database port to the network and whether it requires authentication; do not try passwords.",
+"id": "svc-07",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "Redis exposure review",
+"obj": "Check whether <target> exposes Redis without authentication; read nothing beyond a version or ping proof.",
+"id": "svc-08",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "Elasticsearch exposure review",
+"obj": "Check whether <target> exposes Elasticsearch without authentication; read no indices beyond proof.",
+"id": "svc-09",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "MongoDB exposure review",
+"obj": "Check whether <target> exposes MongoDB without authentication; read no collections beyond proof.",
+"id": "svc-10",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "SNMP exposure review",
+"obj": "Check whether <target> answers SNMP with a default community string; read nothing sensitive.",
+"id": "svc-11",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "DNS service review",
+"obj": "Check whether <target> is an open resolver or allows a zone transfer for the owner's own domain.",
+"id": "svc-12",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "SMTP relay review",
+"obj": "Check whether <target> is an open mail relay; send no mail to third parties.",
+"id": "svc-13",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "NFS exposure review",
+"obj": "Check whether <target> exports NFS shares to the network; change no files.",
+"id": "svc-14",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "Docker API exposure",
+"obj": "Check whether <target> exposes the Docker API without authentication; run no container.",
+"id": "svc-15",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "svc",
+"name": "Kubernetes API exposure",
+"obj": "Check whether <target> exposes the Kubernetes API or kubelet without authentication; read nothing beyond proof.",
+"id": "svc-16",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "net",
+"name": "Device discovery",
+"obj": "List the devices currently on the owner's network <target> and mark unknown ones for the owner to confirm.",
+"id": "net-01",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "net",
+"name": "Exposed service sweep",
+"obj": "At low volume, find which devices on <target> expose common services; do not test each service deeply.",
+"id": "net-02",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "net",
+"name": "Unknown device check",
+"obj": "On <target>, highlight devices the owner may not recognize and what they expose.",
+"id": "net-03",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "net",
+"name": "Default-credential risk review",
+"obj": "On <target>, list devices whose admin pages are reachable and may still use a default password; do not try passwords.",
+"id": "net-04",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "iot",
+"name": "Router review",
+"obj": "Check the owner's router <target>: open ports, admin page, UPnP and remote management.",
+"id": "iot-01",
+"level": "core",
+"std": "OWASP IoT, NIST SP 800-115"
+},
+{
+"cat": "iot",
+"name": "IP camera review",
+"obj": "Check the owner's camera <target> for an open video stream, a default web page and whether it requires a password; do not try passwords.",
+"id": "iot-02",
+"level": "core",
+"std": "OWASP IoT, NIST SP 800-115"
+},
+{
+"cat": "iot",
+"name": "NAS review",
+"obj": "Check the owner's NAS <target> for exposed shares, admin page and services; change no files.",
+"id": "iot-03",
+"level": "core",
+"std": "OWASP IoT, NIST SP 800-115"
+},
+{
+"cat": "iot",
+"name": "Printer review",
+"obj": "Check the owner's printer <target> for an open admin page, a raw print port and exposed services.",
+"id": "iot-04",
+"level": "core",
+"std": "OWASP IoT, NIST SP 800-115"
+},
+{
+"cat": "iot",
+"name": "Smart-home hub review",
+"obj": "Check the owner's smart-home hub <target> for open local APIs and whether they require authentication.",
+"id": "iot-05",
+"level": "core",
+"std": "OWASP IoT, NIST SP 800-115"
+},
+{
+"cat": "iot",
+"name": "Media device review",
+"obj": "Check the owner's media device <target> for open control ports and services.",
+"id": "iot-06",
+"level": "core",
+"std": "OWASP IoT, NIST SP 800-115"
+},
+{
+"cat": "cms",
+"name": "WordPress review",
+"obj": "Identify the WordPress version, theme and plugins on <target> and any exposed or known-weak component; do not try passwords.",
+"id": "cms-01",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "Joomla review",
+"obj": "Identify the Joomla version and extensions on <target> and any exposed admin or config.",
+"id": "cms-02",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "Drupal review",
+"obj": "Identify the Drupal version and modules on <target> and any exposed admin or config.",
+"id": "cms-03",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "Jenkins review",
+"obj": "Check <target> for an exposed Jenkins, its version and whether it allows anonymous access.",
+"id": "cms-04",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "Git server review",
+"obj": "Check <target> for an exposed Git server or repositories and whether read or sign-up is open.",
+"id": "cms-05",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "phpMyAdmin review",
+"obj": "Check whether <target> exposes phpMyAdmin and whether it is reachable without authentication; do not try passwords.",
+"id": "cms-06",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "Grafana/Kibana review",
+"obj": "Check whether <target> exposes Grafana or Kibana and whether anonymous access is on.",
+"id": "cms-07",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "cms",
+"name": "Admin panel discovery",
+"obj": "Find exposed admin or management panels on <target> and whether they are protected.",
+"id": "cms-08",
+"level": "core",
+"std": "OWASP WSTG"
+},
+{
+"cat": "tls",
+"name": "Certificate review",
+"obj": "Check the certificate of <target> for expiry, name mismatch and a broken trust chain.",
+"id": "tls-01",
+"level": "core",
+"std": "OWASP WSTG Cryptography, NIST"
+},
+{
+"cat": "tls",
+"name": "Protocol and cipher review",
+"obj": "Check <target> for weak TLS protocols (SSLv3, TLS 1.0/1.1) and weak ciphers.",
+"id": "tls-02",
+"level": "core",
+"std": "OWASP WSTG Cryptography, NIST"
+},
+{
+"cat": "tls",
+"name": "HSTS and redirect review",
+"obj": "Check whether <target> redirects HTTP to HTTPS and sets HSTS.",
+"id": "tls-03",
+"level": "core",
+"std": "OWASP WSTG Cryptography, NIST"
+},
+{
+"cat": "tls",
+"name": "Mixed content review",
+"obj": "Check whether pages on <target> load resources over plain HTTP.",
+"id": "tls-04",
+"level": "core",
+"std": "OWASP WSTG Cryptography, NIST"
+},
+{
+"cat": "dns",
+"name": "DNS records review",
+"obj": "Review the public DNS records of the owner's domain <target> for stale or revealing entries.",
+"id": "dns-01",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "dns",
+"name": "Subdomain inventory",
+"obj": "List the known subdomains of <target> from public sources; do not brute-force at high volume.",
+"id": "dns-02",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "dns",
+"name": "Zone transfer check",
+"obj": "Check whether any nameserver of <target> allows a zone transfer.",
+"id": "dns-03",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "dns",
+"name": "Subdomain takeover check",
+"obj": "Check <target> for subdomains pointing at an unclaimed service (takeover risk).",
+"id": "dns-04",
+"level": "core",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "mail",
+"name": "SPF review",
+"obj": "Check the SPF record of the owner's domain <target> for presence and correctness.",
+"id": "mail-01",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "mail",
+"name": "DKIM review",
+"obj": "Check the DKIM configuration of the owner's domain <target>.",
+"id": "mail-02",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "mail",
+"name": "DMARC review",
+"obj": "Check the DMARC policy of the owner's domain <target> and whether it is enforced.",
+"id": "mail-03",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "mail",
+"name": "Mail host exposure review",
+"obj": "Check the mail hosts of <target> for open relay and weak TLS; send no mail to third parties.",
+"id": "mail-04",
+"level": "core",
+"std": "NIST SP 800-115, OSSTMM"
+},
+{
+"cat": "cloud",
+"name": "Storage bucket exposure",
+"obj": "Check the owner's storage bucket <target> for public listing or public objects.",
+"id": "cloud-01",
+"level": "core",
+"std": "NIST SP 800-115"
+},
+{
+"cat": "cloud",
+"name": "Exposed .git directory",
+"obj": "Check whether <target> exposes a .git directory.",
+"id": "cloud-02",
+"level": "core",
+"std": "NIST SP 800-115"
+},
+{
+"cat": "cloud",
+"name": "Backup and archive files",
+"obj": "Check <target> for exposed backup or archive files.",
+"id": "cloud-03",
+"level": "core",
+"std": "NIST SP 800-115"
+},
+{
+"cat": "cloud",
+"name": "Directory listing",
+"obj": "Check <target> for directories that list their contents.",
+"id": "cloud-04",
+"level": "core",
+"std": "NIST SP 800-115"
+},
+{
+"cat": "cloud",
+"name": "Exposed environment/config",
+"obj": "Check <target> for an exposed .env, config or credentials file.",
+"id": "cloud-05",
+"level": "core",
+"std": "NIST SP 800-115"
+},
+{
+"cat": "cloud",
+"name": "Exposed metrics/monitoring",
+"obj": "Check <target> for exposed metrics, status or monitoring endpoints.",
+"id": "cloud-06",
+"level": "core",
+"std": "NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "AD domain recon (authenticated)",
+"obj": "In the owner's own Active Directory, with a low-privilege account the owner provides, enumerate users, groups, computers, trusts and the password policy, and map the high-value groups.",
+"level": "master",
+"id": "ad-01",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "Kerberoastable account review",
+"obj": "In the owner's own AD, identify service accounts that have an SPN and weak (RC4) ticket encryption and are exposed to Kerberoasting; list them and do not crack any ticket offline.",
+"level": "master",
+"id": "ad-02",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "AS-REP roasting review",
+"obj": "In the owner's own AD, identify accounts with Kerberos pre-authentication disabled; list them and crack nothing.",
+"level": "master",
+"id": "ad-03",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "ADCS template misconfiguration",
+"obj": "In the owner's own AD Certificate Services, identify certificate templates that allow privilege escalation (enrollee-supplied subject, dangerous EKUs, weak enrollment rights) and report the template and the risk.",
+"level": "master",
+"id": "ad-04",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "Delegation review",
+"obj": "In the owner's own AD, find unconstrained, constrained and resource-based delegation that could be abused, and report the affected accounts.",
+"level": "master",
+"id": "ad-05",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "SMB signing and relay exposure",
+"obj": "In the owner's own network <target>, identify hosts that do not require SMB signing and are exposed to relay; do not perform a relay.",
+"level": "master",
+"id": "ad-06",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "LDAP anonymous bind review",
+"obj": "Check whether the owner's own domain controller <target> allows anonymous LDAP bind and what it discloses.",
+"level": "master",
+"id": "ad-07",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "SYSVOL and GPO secrets",
+"obj": "In the owner's own AD, check SYSVOL and the GPOs for stored passwords (cpassword), mapped-drive credentials and risky settings, and report what is exposed.",
+"level": "master",
+"id": "ad-08",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "Privileged group and ACL review",
+"obj": "In the owner's own AD, review the membership of privileged groups and dangerous ACLs (GenericAll, WriteDACL) that create escalation paths.",
+"level": "master",
+"id": "ad-09",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "LAPS and local admin review",
+"obj": "In the owner's own AD, check whether LAPS is deployed and whether local admin passwords are protected and not readable by low-privilege users.",
+"level": "master",
+"id": "ad-10",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "Password and lockout policy review",
+"obj": "In the owner's own AD, review the password and lockout policy and report whether it leaves accounts exposed to low-and-slow spraying; do not run a spray.",
+"level": "master",
+"id": "ad-11",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "ad",
+"name": "Trust and forest review",
+"obj": "In the owner's own AD, map the domain and forest trusts and report any that widen the attack surface.",
+"level": "master",
+"id": "ad-12",
+"std": "PTES, NIST SP 800-115"
+},
+{
+"cat": "cld",
+"name": "IAM over-permission review",
+"obj": "In the owner's own cloud account <target>, review IAM users, roles and policies for over-broad permissions, wildcards and privilege-escalation paths.",
+"level": "master",
+"id": "cld-01",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Public storage and ACL review",
+"obj": "In the owner's own cloud account <target>, find storage buckets or blobs that are public or world-writable and report them.",
+"level": "master",
+"id": "cld-02",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Exposed cloud credentials",
+"obj": "In the owner's own cloud account and code <target>, look for long-lived access keys, keys committed in code or environment, and unrotated secrets.",
+"level": "master",
+"id": "cld-03",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Metadata SSRF reachability",
+"obj": "For the owner's own cloud workload <target>, check whether the instance metadata service is reachable from the app in a way that would expose role credentials; stop at proof.",
+"level": "master",
+"id": "cld-04",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Public snapshots and images",
+"obj": "In the owner's own cloud account <target>, find snapshots, AMIs or disk images shared publicly and report them.",
+"level": "master",
+"id": "cld-05",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Security group exposure review",
+"obj": "In the owner's own cloud account <target>, review security groups and firewall rules for 0.0.0.0/0 exposure of sensitive ports.",
+"level": "master",
+"id": "cld-06",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Audit logging gap review",
+"obj": "In the owner's own cloud account <target>, check whether audit logging (CloudTrail or equivalent) is on, protected and complete.",
+"level": "master",
+"id": "cld-07",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Serverless function review",
+"obj": "In the owner's own cloud account <target>, review function roles, environment secrets and public URLs for over-exposure.",
+"level": "master",
+"id": "cld-08",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Encryption-at-rest review",
+"obj": "In the owner's own cloud account <target>, check that storage, databases and snapshots are encrypted and that keys are managed.",
+"level": "master",
+"id": "cld-09",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "cld",
+"name": "Internet-facing inventory",
+"obj": "In the owner's own cloud account <target>, inventory the internet-facing resources and what each one exposes.",
+"level": "master",
+"id": "cld-10",
+"std": "NIST SP 800-115, CIS Benchmarks"
+},
+{
+"cat": "k8s",
+"name": "RBAC review",
+"obj": "In the owner's own cluster <target>, review RBAC for over-broad roles, wildcard verbs and bindings that allow escalation.",
+"level": "master",
+"id": "k8s-01",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "API and kubelet exposure",
+"obj": "Check whether the owner's own cluster <target> exposes the API server or kubelet without authentication or with anonymous access.",
+"level": "master",
+"id": "k8s-02",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "Pod security review",
+"obj": "In the owner's own cluster <target>, find privileged pods, hostPath mounts, host network or PID, and missing security contexts.",
+"level": "master",
+"id": "k8s-03",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "Secrets handling review",
+"obj": "In the owner's own cluster <target>, check how secrets are stored and mounted and whether they leak into environment or logs.",
+"level": "master",
+"id": "k8s-04",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "Service account token review",
+"obj": "In the owner's own cluster <target>, check for over-privileged or needlessly auto-mounted service account tokens.",
+"level": "master",
+"id": "k8s-05",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "Network policy review",
+"obj": "In the owner's own cluster <target>, check whether network policies isolate workloads or whether any pod can reach everything.",
+"level": "master",
+"id": "k8s-06",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "etcd exposure review",
+"obj": "Check whether the owner's own cluster <target> exposes etcd without authentication or encryption.",
+"level": "master",
+"id": "k8s-07",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "k8s",
+"name": "Ingress and TLS review",
+"obj": "In the owner's own cluster <target>, review ingress rules and TLS for exposed or unencrypted services.",
+"level": "master",
+"id": "k8s-08",
+"std": "NIST SP 800-115, CIS Kubernetes Benchmark"
+},
+{
+"cat": "aad",
+"name": "JWT handling review",
+"obj": "On <target>, review JWT handling for the none/alg-confusion flaws, weak signing keys and missing expiry; stop at proof.",
+"level": "master",
+"id": "aad-01",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "OAuth flow review",
+"obj": "On <target>, review the OAuth flow for redirect-uri validation, state or CSRF protection, PKCE and token leakage.",
+"level": "master",
+"id": "aad-02",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "OIDC/SAML review",
+"obj": "On <target>, review the OIDC or SAML flow for signature validation, audience checks and replay.",
+"level": "master",
+"id": "aad-03",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "Token scope and refresh review",
+"obj": "On <target>, check whether access tokens are over-scoped and how refresh tokens are issued, bound and revoked.",
+"level": "master",
+"id": "aad-04",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "SSRF via URL parameters",
+"obj": "On <target>, check whether URL or webhook parameters let the server reach internal addresses; stop at a safe proof and do not reach real internal data.",
+"level": "master",
+"id": "aad-05",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "GraphQL abuse review",
+"obj": "On <target>, check the GraphQL endpoint for alias or batch amplification, deep queries and authorization gaps; keep the volume low.",
+"level": "master",
+"id": "aad-06",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "API secret exposure review",
+"obj": "On <target>, check whether API keys or secrets are exposed in responses, in the client or in a mobile bundle.",
+"level": "master",
+"id": "aad-07",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "aad",
+"name": "Webhook and callback security",
+"obj": "On <target>, review webhook and callback handling for signature verification and SSRF.",
+"level": "master",
+"id": "aad-08",
+"std": "OWASP API Security Top 10, OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "Server-side template injection",
+"obj": "On <target>, test input that reaches a server-side template for injection, using safe markers; stop at proof.",
+"level": "master",
+"id": "wad-01",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "XXE review",
+"obj": "On <target>, check XML-handling endpoints for external-entity processing, using a safe out-of-band or error proof; read no real files.",
+"level": "master",
+"id": "wad-02",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "Insecure deserialization review",
+"obj": "On <target>, look for endpoints that deserialize untrusted data and report the exposure; do not run a destructive payload.",
+"level": "master",
+"id": "wad-03",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "Prototype pollution review",
+"obj": "On <target>, check JSON and query handling for prototype pollution and its effect.",
+"level": "master",
+"id": "wad-04",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "HTTP request smuggling detection",
+"obj": "On <target>, test for request-smuggling desync at low volume and stop at a safe detection; do not affect other users.",
+"level": "master",
+"id": "wad-05",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "Web cache deception review",
+"obj": "On <target>, check whether caching can be made to store private or attacker-influenced responses; stop at proof in the owner's own account.",
+"level": "master",
+"id": "wad-06",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "Host header injection",
+"obj": "On <target>, check whether the Host header influences links, password-reset URLs or cache keys.",
+"level": "master",
+"id": "wad-07",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "Race condition review",
+"obj": "On <target>, with the owner's account, test whether a sensitive action (coupon, withdrawal, one-time use) can be raced; make no change that cannot be undone.",
+"level": "master",
+"id": "wad-08",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "CSP and client defense review",
+"obj": "On <target>, review the Content-Security-Policy and client-side defenses for bypasses and unsafe directives.",
+"level": "master",
+"id": "wad-09",
+"std": "OWASP WSTG"
+},
+{
+"cat": "wad",
+"name": "DOM-based injection review",
+"obj": "On <target>, review client-side JavaScript sinks for DOM-based injection, using safe markers.",
+"level": "master",
+"id": "wad-10",
+"std": "OWASP WSTG"
+},
+{
+"cat": "sup",
+"name": "Repository secret scan",
+"obj": "In the owner's own repository <target>, scan the code and its history for committed secrets, tokens and keys, and report what to rotate.",
+"level": "master",
+"id": "sup-01",
+"std": "NIST SSDF, OWASP"
+},
+{
+"cat": "sup",
+"name": "Dependency vulnerability review",
+"obj": "For the owner's own project <target>, review dependencies for known vulnerabilities and report the risky ones and their fixes.",
+"level": "master",
+"id": "sup-02",
+"std": "NIST SSDF, OWASP"
+},
+{
+"cat": "sup",
+"name": "CI/CD pipeline exposure",
+"obj": "For the owner's own pipeline <target>, review the configuration for exposed secrets, over-broad tokens and injectable steps.",
+"level": "master",
+"id": "sup-03",
+"std": "NIST SSDF, OWASP"
+},
+{
+"cat": "sup",
+"name": "Container image review",
+"obj": "For the owner's own image <target>, review it for known-vulnerable packages, embedded secrets and a bloated attack surface.",
+"level": "master",
+"id": "sup-04",
+"std": "NIST SSDF, OWASP"
+},
+{
+"cat": "sup",
+"name": "IaC misconfiguration review",
+"obj": "For the owner's own infrastructure-as-code <target>, review it for insecure defaults, public exposure and missing encryption.",
+"level": "master",
+"id": "sup-05",
+"std": "NIST SSDF, OWASP"
+},
+{
+"cat": "sup",
+"name": "Registry and artifact review",
+"obj": "For the owner's own registry or artifact store <target>, check whether packages, images or artifacts are publicly readable or writable.",
+"level": "master",
+"id": "sup-06",
+"std": "NIST SSDF, OWASP"
+},
+{
+"cat": "nia",
+"name": "Network segmentation review",
+"obj": "In the owner's own network <target>, check whether the segments (guest, servers, management, IoT) are properly isolated.",
+"level": "master",
+"id": "nia-01",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "nia",
+"name": "VPN and remote-access review",
+"obj": "For the owner's own VPN or remote access <target>, review the protocol, cipher, exposure and authentication.",
+"level": "master",
+"id": "nia-02",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "nia",
+"name": "Firewall ruleset review",
+"obj": "For the owner's own firewall <target>, review the ruleset for over-broad allow rules and exposed management.",
+"level": "master",
+"id": "nia-03",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "nia",
+"name": "IPv6 exposure review",
+"obj": "In the owner's own network <target>, check whether IPv6 exposes services that the IPv4 rules do not cover.",
+"level": "master",
+"id": "nia-04",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "nia",
+"name": "Name-resolution poisoning review",
+"obj": "In the owner's own network <target>, check whether LLMNR, NBT-NS or mDNS are on and expose name-resolution poisoning; do not poison.",
+"level": "master",
+"id": "nia-05",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"cat": "nia",
+"name": "DNSSEC and resolver review",
+"obj": "For the owner's own domain and resolver <target>, review DNSSEC and the resolver configuration for spoofing exposure.",
+"level": "master",
+"id": "nia-06",
+"std": "OSSTMM, NIST SP 800-115"
+},
+{
+"id": "meth-01",
+"cat": "meth",
+"name": "OWASP web application assessment",
+"obj": "Run a structured security assessment of the web app <target> following the OWASP Web Security Testing Guide: information gathering, configuration and deployment, identity and authentication, session management, authorization, input validation, error handling, cryptography and business logic. Use the owner's own accounts, stay read-only where possible, stop at the smallest proof, and produce a findings report with severities.",
+"level": "master",
+"std": "OWASP WSTG"
+},
+{
+"id": "meth-02",
+"cat": "meth",
+"name": "OWASP API assessment",
+"obj": "Assess the API <target> following the OWASP API Security Top 10: broken object- and function-level authorization, broken authentication, excessive data exposure, missing resource limits, mass assignment, security misconfiguration and SSRF. Use the owner's own accounts, keep the volume low, stop at proof, and report with severities.",
+"level": "master",
+"std": "OWASP API Security Top 10"
+},
+{
+"id": "meth-03",
+"cat": "meth",
+"name": "PTES full engagement",
+"obj": "Run a full penetration test of <target> following PTES: intelligence gathering, threat modelling, vulnerability analysis, controlled exploitation (stop at proof, disrupt nothing), limited post-exploitation only to show impact, and a professional report with risk ratings and remediation. Stay strictly inside the authorized scope.",
+"level": "master",
+"std": "PTES"
+},
+{
+"id": "meth-04",
+"cat": "meth",
+"name": "NIST SP 800-115 technical assessment",
+"obj": "Run a technical security assessment of <target> following NIST SP 800-115: plan and confirm scope, discovery (identification and analysis), targeted validation of the vulnerabilities found, and a formal report with evidence and recommendations. Read-only where possible; stop at proof.",
+"level": "master",
+"std": "NIST SP 800-115"
+},
+{
+"id": "meth-05",
+"cat": "meth",
+"name": "OSSTMM network audit",
+"obj": "Audit the network <target> following OSSTMM: map the visible and interactive channels, test access, trust and authentication controls, measure the exposure (attack surface), and report with the OSSTMM operational metrics. Keep the volume low and disrupt nothing.",
+"level": "master",
+"std": "OSSTMM"
+},
+{
+"id": "meth-06",
+"cat": "meth",
+"name": "External attack-surface assessment",
+"obj": "Map and assess the owner's internet-facing attack surface for <target> (domains, subdomains, hosts, exposed services and apps), following OWASP and PTES intelligence gathering, then report the exposure and the highest-risk items. Prefer passive and low-volume methods first; stop at proof.",
+"level": "master",
+"std": "OWASP, PTES"
+},
+{
+"id": "meth-07",
+"cat": "meth",
+"name": "Internal network and AD assessment",
+"obj": "Assess the owner's own internal network and Active Directory <target> following PTES and NIST: enumerate hosts, services and AD objects with a provided low-privilege account, identify misconfigurations and privilege-escalation paths, demonstrate impact at proof level without cracking credentials or disrupting services, and report with remediation.",
+"level": "master",
+"std": "PTES, NIST SP 800-115"
+}
+]

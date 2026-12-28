@@ -34,6 +34,8 @@ jobs:
           node-version: "22"
       - name: Test api-recon dependency preflight
         run: python3 -m unittest discover -s tests -p test_api_recon_runtime.py -v
+      - name: Test home-check skill
+        run: python3 -m unittest discover -s tests -p test_home_check.py -v
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26.10"

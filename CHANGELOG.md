@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Home network skills**: `home-check` gives workers one read-only command that checks a router, another device or the list of devices on a private network, and prints what to record and report. `start-home-check` lets Auto turn a chat request into a real task, and `explain-results` has it explain a task's results in plain words. All three are short, for small and free models, and are on by default for those agents.
+- **`skill-maker` skill**: lets Auto write a new skill from one sentence in the chat, with a fixed short format. The user still reads it and ticks its agent before it works.
+- **`bug-bounty-meta` skill**: bounds work on Meta's bug bounty program to its rules of engagement (own test accounts only, no DoS or automated scanning, no social engineering), requires live scope confirmation, and hands the report to the user instead of emailing Meta.
+- **`task-writer` skill**: lets Auto turn a short request into a well-described task (one target, a limited scope, authorization and a done condition) and start it.
+- **`task-templates` skill**: a catalog of 147 ready-made, well-scoped tasks — 80 core (web app, API, host service, network, device, known stacks, TLS, DNS, email, exposed files) and 67 master-level (Active Directory, cloud, Kubernetes, advanced auth/API, advanced web, supply chain, advanced network/infra, plus 7 full-engagement templates). Each template is mapped to the standard it follows (OWASP WSTG, OWASP API Security, PTES, NIST SP 800-115, OSSTMM), and the `meth-*` templates run a whole methodology-driven assessment. A small lookup script finds the right one by keyword, level, category or methodology and fills in the target, so a small model never loads all 147 at once. Every template keeps one authorized target, an identify-and-report default, no denial-of-service and no brute force.
+
 ## [v0.3.32-failsafe.3] - 2026-12-09
 
 ### Security
