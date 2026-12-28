@@ -364,6 +364,7 @@ var builtinSkillVisibility = map[string][]string{
 	"skill-maker":      {"auto"},
 	"bug-bounty-meta":  {"worker", "pentest"},
 	"task-writer":      {"auto"},
+	"task-templates":   {"auto"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

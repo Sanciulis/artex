@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format is b
 - **`skill-maker` skill**: lets Auto write a new skill from one sentence in the chat, with a fixed short format. The user still reads it and ticks its agent before it works.
 - **`bug-bounty-meta` skill**: bounds work on Meta's bug bounty program to its rules of engagement (own test accounts only, no DoS or automated scanning, no social engineering), requires live scope confirmation, and hands the report to the user instead of emailing Meta.
 - **`task-writer` skill**: lets Auto turn a short request into a well-described task (one target, a limited scope, authorization and a done condition) and start it.
+- **`task-templates` skill**: a catalog of 80 ready-made, well-scoped tasks (web app, API, host service, network, device, known stacks, TLS, DNS, email, exposed files). A small lookup script finds the right one by keyword and fills in the target, so a small model never loads all 80 at once. Every template keeps one authorized target, a read-only default, no denial-of-service and no brute force.
 
 ## [v0.3.32-failsafe.3] - 2026-12-09
 

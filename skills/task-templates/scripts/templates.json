@@ -1,0 +1,482 @@
+[
+{
+"cat": "web",
+"name": "Surface and technology recon",
+"obj": "Identify the pages, technologies, server and response headers of <target>, and map the visible attack surface.",
+"id": "web-01"
+},
+{
+"cat": "web",
+"name": "Security headers review",
+"obj": "Check <target> for missing or weak security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy) and for missing cookie flags.",
+"id": "web-02"
+},
+{
+"cat": "web",
+"name": "Authentication flow review",
+"obj": "Review the login flow of <target>: how the session is set, the cookie flags, and whether error messages reveal that an account exists.",
+"id": "web-03"
+},
+{
+"cat": "web",
+"name": "Session management review",
+"obj": "Check how <target> issues, renews and expires sessions, and whether logout really invalidates the session.",
+"id": "web-04"
+},
+{
+"cat": "web",
+"name": "Access control / IDOR check",
+"obj": "Using two of the owner's own test accounts, check whether one account can reach another account's objects by changing an id or path on <target>. Stop at the smallest proof and never read or change real data.",
+"id": "web-05"
+},
+{
+"cat": "web",
+"name": "Privilege escalation review",
+"obj": "Using the owner's own accounts, check whether a normal user of <target> can reach admin-only pages or actions by direct URL or parameter.",
+"id": "web-06"
+},
+{
+"cat": "web",
+"name": "Reflected input handling",
+"obj": "Test whether user input is reflected unsafely on <target>, using safe non-destructive markers, and stop at proof of reflection.",
+"id": "web-07"
+},
+{
+"cat": "web",
+"name": "Stored input handling",
+"obj": "In the owner's own account, check whether content submitted on <target> is stored and rendered unsafely, using safe markers.",
+"id": "web-08"
+},
+{
+"cat": "web",
+"name": "Open redirect check",
+"obj": "Check whether redirect parameters on <target> can send a user to an external site.",
+"id": "web-09"
+},
+{
+"cat": "web",
+"name": "CORS policy review",
+"obj": "Check the CORS configuration of <target> for overly broad origins or credentialed cross-origin access.",
+"id": "web-10"
+},
+{
+"cat": "web",
+"name": "File upload review",
+"obj": "In the owner's account on <target>, check which file types and sizes the upload accepts and how uploaded files are served; upload nothing harmful.",
+"id": "web-11"
+},
+{
+"cat": "web",
+"name": "Password reset flow review",
+"obj": "Using only the owner's accounts, review the password-reset flow of <target> for token strength, token reuse and account disclosure.",
+"id": "web-12"
+},
+{
+"cat": "web",
+"name": "Registration flow review",
+"obj": "Review the signup flow of <target> for weak validation, account enumeration and missing email verification.",
+"id": "web-13"
+},
+{
+"cat": "web",
+"name": "Rate limiting and lockout",
+"obj": "At low volume, check whether <target> limits repeated login or form attempts; do not run a brute force or a flood.",
+"id": "web-14"
+},
+{
+"cat": "web",
+"name": "Error and debug exposure",
+"obj": "Look for verbose errors, stack traces or debug pages on <target> that leak paths, versions or secrets.",
+"id": "web-15"
+},
+{
+"cat": "web",
+"name": "Sensitive files exposure",
+"obj": "Check <target> for exposed config, backup, .env, .git or directory-listing pages.",
+"id": "web-16"
+},
+{
+"cat": "web",
+"name": "Client-side secrets",
+"obj": "Review the JavaScript of <target> for hard-coded keys, tokens or internal endpoints.",
+"id": "web-17"
+},
+{
+"cat": "web",
+"name": "Cookie and storage review",
+"obj": "Check the cookies and browser storage set by <target> for sensitive data and missing flags.",
+"id": "web-18"
+},
+{
+"cat": "web",
+"name": "Clickjacking review",
+"obj": "Check whether <target> can be framed and lacks framing protection.",
+"id": "web-19"
+},
+{
+"cat": "web",
+"name": "Business-logic review",
+"obj": "Using the owner's accounts on <target>, look for logic flaws (skipping steps, negative values, reusing a one-time action); make no change that cannot be undone.",
+"id": "web-20"
+},
+{
+"cat": "api",
+"name": "API endpoint enumeration",
+"obj": "Enumerate the endpoints and methods of the <target> API from its own app and docs; do not fuzz at high volume.",
+"id": "api-01"
+},
+{
+"cat": "api",
+"name": "API authentication review",
+"obj": "Check how the <target> API authenticates calls and whether any endpoint works without a token.",
+"id": "api-02"
+},
+{
+"cat": "api",
+"name": "Object-level authorization (BOLA)",
+"obj": "Using two of the owner's test accounts, check whether the <target> API lets one account read or change another's objects by id. Stop at proof.",
+"id": "api-03"
+},
+{
+"cat": "api",
+"name": "Function-level authorization",
+"obj": "Check whether a non-privileged token can call admin or privileged functions of the <target> API.",
+"id": "api-04"
+},
+{
+"cat": "api",
+"name": "Mass assignment review",
+"obj": "In the owner's account, check whether the <target> API accepts extra object fields (role, owner, is_admin) that it should ignore.",
+"id": "api-05"
+},
+{
+"cat": "api",
+"name": "API rate limiting review",
+"obj": "At low volume, check whether the <target> API limits requests; do not flood.",
+"id": "api-06"
+},
+{
+"cat": "api",
+"name": "GraphQL review",
+"obj": "If <target> exposes GraphQL, check introspection, query depth and whether it exposes more than the UI uses.",
+"id": "api-07"
+},
+{
+"cat": "api",
+"name": "API data exposure",
+"obj": "Check whether <target> API errors or responses leak stack traces, internal ids or more data than needed.",
+"id": "api-08"
+},
+{
+"cat": "svc",
+"name": "Port and service identification",
+"obj": "Identify the open ports and services on <target> and their versions, and report what is exposed.",
+"id": "svc-01"
+},
+{
+"cat": "svc",
+"name": "TLS configuration review",
+"obj": "Check the certificate and the TLS protocols and ciphers of <target> for expiry, weak protocols and weak ciphers.",
+"id": "svc-02"
+},
+{
+"cat": "svc",
+"name": "SSH exposure review",
+"obj": "Identify the SSH service, version and auth methods on <target>; do not try passwords.",
+"id": "svc-03"
+},
+{
+"cat": "svc",
+"name": "FTP exposure review",
+"obj": "Check whether <target> exposes FTP, whether anonymous login is allowed, and whether it is unencrypted.",
+"id": "svc-04"
+},
+{
+"cat": "svc",
+"name": "SMB sharing review",
+"obj": "Check <target> for exposed SMB shares and their access; change no files.",
+"id": "svc-05"
+},
+{
+"cat": "svc",
+"name": "RDP exposure review",
+"obj": "Check whether <target> exposes Remote Desktop and how it is configured; do not try passwords.",
+"id": "svc-06"
+},
+{
+"cat": "svc",
+"name": "Database exposure review",
+"obj": "Check whether <target> exposes a database port to the network and whether it requires authentication; do not try passwords.",
+"id": "svc-07"
+},
+{
+"cat": "svc",
+"name": "Redis exposure review",
+"obj": "Check whether <target> exposes Redis without authentication; read nothing beyond a version or ping proof.",
+"id": "svc-08"
+},
+{
+"cat": "svc",
+"name": "Elasticsearch exposure review",
+"obj": "Check whether <target> exposes Elasticsearch without authentication; read no indices beyond proof.",
+"id": "svc-09"
+},
+{
+"cat": "svc",
+"name": "MongoDB exposure review",
+"obj": "Check whether <target> exposes MongoDB without authentication; read no collections beyond proof.",
+"id": "svc-10"
+},
+{
+"cat": "svc",
+"name": "SNMP exposure review",
+"obj": "Check whether <target> answers SNMP with a default community string; read nothing sensitive.",
+"id": "svc-11"
+},
+{
+"cat": "svc",
+"name": "DNS service review",
+"obj": "Check whether <target> is an open resolver or allows a zone transfer for the owner's own domain.",
+"id": "svc-12"
+},
+{
+"cat": "svc",
+"name": "SMTP relay review",
+"obj": "Check whether <target> is an open mail relay; send no mail to third parties.",
+"id": "svc-13"
+},
+{
+"cat": "svc",
+"name": "NFS exposure review",
+"obj": "Check whether <target> exports NFS shares to the network; change no files.",
+"id": "svc-14"
+},
+{
+"cat": "svc",
+"name": "Docker API exposure",
+"obj": "Check whether <target> exposes the Docker API without authentication; run no container.",
+"id": "svc-15"
+},
+{
+"cat": "svc",
+"name": "Kubernetes API exposure",
+"obj": "Check whether <target> exposes the Kubernetes API or kubelet without authentication; read nothing beyond proof.",
+"id": "svc-16"
+},
+{
+"cat": "net",
+"name": "Device discovery",
+"obj": "List the devices currently on the owner's network <target> and mark unknown ones for the owner to confirm.",
+"id": "net-01"
+},
+{
+"cat": "net",
+"name": "Exposed service sweep",
+"obj": "At low volume, find which devices on <target> expose common services; do not test each service deeply.",
+"id": "net-02"
+},
+{
+"cat": "net",
+"name": "Unknown device check",
+"obj": "On <target>, highlight devices the owner may not recognize and what they expose.",
+"id": "net-03"
+},
+{
+"cat": "net",
+"name": "Default-credential risk review",
+"obj": "On <target>, list devices whose admin pages are reachable and may still use a default password; do not try passwords.",
+"id": "net-04"
+},
+{
+"cat": "iot",
+"name": "Router review",
+"obj": "Check the owner's router <target>: open ports, admin page, UPnP and remote management.",
+"id": "iot-01"
+},
+{
+"cat": "iot",
+"name": "IP camera review",
+"obj": "Check the owner's camera <target> for an open video stream, a default web page and whether it requires a password; do not try passwords.",
+"id": "iot-02"
+},
+{
+"cat": "iot",
+"name": "NAS review",
+"obj": "Check the owner's NAS <target> for exposed shares, admin page and services; change no files.",
+"id": "iot-03"
+},
+{
+"cat": "iot",
+"name": "Printer review",
+"obj": "Check the owner's printer <target> for an open admin page, a raw print port and exposed services.",
+"id": "iot-04"
+},
+{
+"cat": "iot",
+"name": "Smart-home hub review",
+"obj": "Check the owner's smart-home hub <target> for open local APIs and whether they require authentication.",
+"id": "iot-05"
+},
+{
+"cat": "iot",
+"name": "Media device review",
+"obj": "Check the owner's media device <target> for open control ports and services.",
+"id": "iot-06"
+},
+{
+"cat": "cms",
+"name": "WordPress review",
+"obj": "Identify the WordPress version, theme and plugins on <target> and any exposed or known-weak component; do not try passwords.",
+"id": "cms-01"
+},
+{
+"cat": "cms",
+"name": "Joomla review",
+"obj": "Identify the Joomla version and extensions on <target> and any exposed admin or config.",
+"id": "cms-02"
+},
+{
+"cat": "cms",
+"name": "Drupal review",
+"obj": "Identify the Drupal version and modules on <target> and any exposed admin or config.",
+"id": "cms-03"
+},
+{
+"cat": "cms",
+"name": "Jenkins review",
+"obj": "Check <target> for an exposed Jenkins, its version and whether it allows anonymous access.",
+"id": "cms-04"
+},
+{
+"cat": "cms",
+"name": "Git server review",
+"obj": "Check <target> for an exposed Git server or repositories and whether read or sign-up is open.",
+"id": "cms-05"
+},
+{
+"cat": "cms",
+"name": "phpMyAdmin review",
+"obj": "Check whether <target> exposes phpMyAdmin and whether it is reachable without authentication; do not try passwords.",
+"id": "cms-06"
+},
+{
+"cat": "cms",
+"name": "Grafana/Kibana review",
+"obj": "Check whether <target> exposes Grafana or Kibana and whether anonymous access is on.",
+"id": "cms-07"
+},
+{
+"cat": "cms",
+"name": "Admin panel discovery",
+"obj": "Find exposed admin or management panels on <target> and whether they are protected.",
+"id": "cms-08"
+},
+{
+"cat": "tls",
+"name": "Certificate review",
+"obj": "Check the certificate of <target> for expiry, name mismatch and a broken trust chain.",
+"id": "tls-01"
+},
+{
+"cat": "tls",
+"name": "Protocol and cipher review",
+"obj": "Check <target> for weak TLS protocols (SSLv3, TLS 1.0/1.1) and weak ciphers.",
+"id": "tls-02"
+},
+{
+"cat": "tls",
+"name": "HSTS and redirect review",
+"obj": "Check whether <target> redirects HTTP to HTTPS and sets HSTS.",
+"id": "tls-03"
+},
+{
+"cat": "tls",
+"name": "Mixed content review",
+"obj": "Check whether pages on <target> load resources over plain HTTP.",
+"id": "tls-04"
+},
+{
+"cat": "dns",
+"name": "DNS records review",
+"obj": "Review the public DNS records of the owner's domain <target> for stale or revealing entries.",
+"id": "dns-01"
+},
+{
+"cat": "dns",
+"name": "Subdomain inventory",
+"obj": "List the known subdomains of <target> from public sources; do not brute-force at high volume.",
+"id": "dns-02"
+},
+{
+"cat": "dns",
+"name": "Zone transfer check",
+"obj": "Check whether any nameserver of <target> allows a zone transfer.",
+"id": "dns-03"
+},
+{
+"cat": "dns",
+"name": "Subdomain takeover check",
+"obj": "Check <target> for subdomains pointing at an unclaimed service (takeover risk).",
+"id": "dns-04"
+},
+{
+"cat": "mail",
+"name": "SPF review",
+"obj": "Check the SPF record of the owner's domain <target> for presence and correctness.",
+"id": "mail-01"
+},
+{
+"cat": "mail",
+"name": "DKIM review",
+"obj": "Check the DKIM configuration of the owner's domain <target>.",
+"id": "mail-02"
+},
+{
+"cat": "mail",
+"name": "DMARC review",
+"obj": "Check the DMARC policy of the owner's domain <target> and whether it is enforced.",
+"id": "mail-03"
+},
+{
+"cat": "mail",
+"name": "Mail host exposure review",
+"obj": "Check the mail hosts of <target> for open relay and weak TLS; send no mail to third parties.",
+"id": "mail-04"
+},
+{
+"cat": "cloud",
+"name": "Storage bucket exposure",
+"obj": "Check the owner's storage bucket <target> for public listing or public objects.",
+"id": "cloud-01"
+},
+{
+"cat": "cloud",
+"name": "Exposed .git directory",
+"obj": "Check whether <target> exposes a .git directory.",
+"id": "cloud-02"
+},
+{
+"cat": "cloud",
+"name": "Backup and archive files",
+"obj": "Check <target> for exposed backup or archive files.",
+"id": "cloud-03"
+},
+{
+"cat": "cloud",
+"name": "Directory listing",
+"obj": "Check <target> for directories that list their contents.",
+"id": "cloud-04"
+},
+{
+"cat": "cloud",
+"name": "Exposed environment/config",
+"obj": "Check <target> for an exposed .env, config or credentials file.",
+"id": "cloud-05"
+},
+{
+"cat": "cloud",
+"name": "Exposed metrics/monitoring",
+"obj": "Check <target> for exposed metrics, status or monitoring endpoints.",
+"id": "cloud-06"
+}
+]
