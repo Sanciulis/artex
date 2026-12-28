@@ -30,12 +30,22 @@ SCOPE = {
     "dns": "only the owner's domain <target>",
     "mail": "only the owner's domain <target>",
     "cloud": "only <target>",
+    "ad": "only the owner's own Active Directory domain <target>",
+    "cld": "only the owner's own cloud account or resource <target>",
+    "k8s": "only the owner's own cluster <target>",
+    "aad": "only <target> and its own endpoints",
+    "wad": "only <target> and its own pages",
+    "sup": "only the owner's own repository, pipeline, image or registry <target>",
+    "nia": "only the owner's own network or device <target>",
 }
 
 CATLABEL = {
     "web": "Web app", "api": "API", "svc": "Host / service", "net": "Network",
     "iot": "Device", "cms": "Known stack", "tls": "TLS", "dns": "DNS",
     "mail": "Email", "cloud": "Exposed files",
+    "ad": "Active Directory", "cld": "Cloud", "k8s": "Kubernetes",
+    "aad": "Auth / API (adv)", "wad": "Web (adv)", "sup": "Supply chain",
+    "nia": "Network (adv)",
 }
 
 LANG = {
@@ -79,15 +89,18 @@ def cmd_list(rows, args):
     q = args[0].lower() if args else ""
     shown = 0
     for r in rows:
-        hay = f"{r['id']} {r['cat']} {r['name']} {r['obj']}".lower()
+        lvl = r.get("level", "core")
+        hay = f"{r['id']} {r['cat']} {r['name']} {r['obj']} {lvl}".lower()
         if q and q not in hay:
             continue
-        print(f"{r['id']}  {r['name']}  ({CATLABEL[r['cat']]})")
+        tag = "  [master]" if lvl == "master" else ""
+        print(f"{r['id']}  {r['name']}  ({CATLABEL[r['cat']]}){tag}")
         shown += 1
     if q and shown == 0:
         print(f"No template matches '{q}'. Run: template.py list")
     else:
-        print(f"\n{shown} template(s). Next: template.py show <id> <target>")
+        hint = "" if q else " (try a keyword, or: list master / list core)"
+        print(f"\n{shown} template(s).{hint} Next: template.py show <id> <target>")
 
 
 def parse_lang(args):

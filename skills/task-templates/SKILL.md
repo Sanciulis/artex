@@ -1,14 +1,17 @@
 ---
 name: task-templates
-description: Pick a ready-made, well-scoped ARTEX task from a catalog of 80 common security checks and start it. Use it when the user asks to test, check or scan a target and you want a proven task instead of writing one from scratch.
+description: Pick a ready-made, well-scoped ARTEX task from a catalog of 140 security checks (80 core and 60 master-level) and start it. Use it when the user asks to test, check or scan a target and you want a proven task instead of writing one from scratch.
 ---
 
 # Task templates
 
-A catalog of 80 ready-made tasks covers the common checks (web app, API, host
-service, network, device, known stacks, TLS, DNS, email, exposed files). Pick
-one, fill in the target, and start it. Do not write a task from scratch when
-one of these fits.
+A catalog of 140 ready-made tasks. The 80 core checks cover web app, API, host
+service, network, device, known stacks, TLS, DNS, email and exposed files. The
+60 master-level checks cover Active Directory, cloud (AWS/Azure/GCP),
+Kubernetes, advanced auth/API (JWT, OAuth, SSRF), advanced web (SSTI, XXE,
+deserialization, request smuggling), supply chain, and advanced network/infra.
+Pick one, fill in the target, and start it. Do not write a task from scratch
+when one of these fits.
 
 For the user's home network, router or a home device, prefer the
 `start-home-check` skill. For a Meta bug bounty asset, use `bug-bounty-meta`
@@ -21,8 +24,10 @@ python3 ${SKILL_DIR}/scripts/template.py list <keyword>
 ```
 
 Use a keyword from the request (for example `login`, `idor`, `tls`,
-`wordpress`, `ports`, `camera`, `spf`). With no keyword it lists all 80. Each
-line is `id  name  (category)`.
+`wordpress`, `ports`, `camera`, `spf`, `kerbero`, `iam`, `rbac`, `ssrf`,
+`jwt`). `list master` shows the advanced checks, `list core` the common ones;
+with no keyword it lists all 140. Each line is `id  name  (category)`, with
+`[master]` on the advanced ones.
 
 ## 2. Build the task
 
