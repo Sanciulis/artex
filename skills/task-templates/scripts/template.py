@@ -37,6 +37,7 @@ SCOPE = {
     "wad": "only <target> and its own pages",
     "sup": "only the owner's own repository, pipeline, image or registry <target>",
     "nia": "only the owner's own network or device <target>",
+    "meth": "only <target> and the assets the owner authorized with it",
 }
 
 CATLABEL = {
@@ -45,7 +46,7 @@ CATLABEL = {
     "mail": "Email", "cloud": "Exposed files",
     "ad": "Active Directory", "cld": "Cloud", "k8s": "Kubernetes",
     "aad": "Auth / API (adv)", "wad": "Web (adv)", "sup": "Supply chain",
-    "nia": "Network (adv)",
+    "nia": "Network (adv)", "meth": "Methodology",
 }
 
 LANG = {
@@ -71,13 +72,15 @@ def goal(row, target, lang):
     obj = row["obj"].replace("<target>", target)
     scope = SCOPE[row["cat"]].replace("<target>", target)
     tail = LANG.get(lang, LANG["en"])
+    std = row.get("std")
+    meth = f"Methodology: {std}. " if std else ""
     return (
         f"{obj} The owner authorized this test and {target} belongs to them. "
         f"Scope: {scope}; touch nothing outside it. "
         "Rules: no denial-of-service and no high-volume scanning; no password "
         "brute force; change, delete or disrupt nothing; stop and record what "
         "you find. Done when the findings and the checks that were run are "
-        f"recorded, even if nothing was found. {tail}"
+        f"recorded, even if nothing was found. {meth}{tail}"
     )
 
 
@@ -87,12 +90,21 @@ def description(row, target):
 
 def cmd_list(rows, args):
     q = args[0].lower() if args else ""
+    cat_exact = q in CATLABEL
+    lvl_exact = q in ("core", "master")
     shown = 0
     for r in rows:
         lvl = r.get("level", "core")
-        hay = f"{r['id']} {r['cat']} {r['name']} {r['obj']} {lvl}".lower()
-        if q and q not in hay:
-            continue
+        if cat_exact:
+            if r["cat"] != q:
+                continue
+        elif lvl_exact:
+            if lvl != q:
+                continue
+        else:
+            hay = f"{r['id']} {r['cat']} {r['name']} {r['obj']} {lvl} {r.get('std','')}".lower()
+            if q and q not in hay:
+                continue
         tag = "  [master]" if lvl == "master" else ""
         print(f"{r['id']}  {r['name']}  ({CATLABEL[r['cat']]}){tag}")
         shown += 1

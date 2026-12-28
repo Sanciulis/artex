@@ -1,17 +1,20 @@
 ---
 name: task-templates
-description: Pick a ready-made, well-scoped ARTEX task from a catalog of 140 security checks (80 core and 60 master-level) and start it. Use it when the user asks to test, check or scan a target and you want a proven task instead of writing one from scratch.
+description: Pick a ready-made, well-scoped ARTEX task from a catalog of 147 security checks (80 core, 67 master-level, including 7 full-engagement templates mapped to OWASP, PTES, NIST and OSSTMM) and start it. Use it when the user asks to test, check or scan a target and you want a proven task instead of writing one from scratch.
 ---
 
 # Task templates
 
-A catalog of 140 ready-made tasks. The 80 core checks cover web app, API, host
+A catalog of 147 ready-made tasks. The 80 core checks cover web app, API, host
 service, network, device, known stacks, TLS, DNS, email and exposed files. The
-60 master-level checks cover Active Directory, cloud (AWS/Azure/GCP),
-Kubernetes, advanced auth/API (JWT, OAuth, SSRF), advanced web (SSTI, XXE,
-deserialization, request smuggling), supply chain, and advanced network/infra.
-Pick one, fill in the target, and start it. Do not write a task from scratch
-when one of these fits.
+master-level checks cover Active Directory, cloud (AWS/Azure/GCP), Kubernetes,
+advanced auth/API (JWT, OAuth, SSRF), advanced web (SSTI, XXE, deserialization,
+request smuggling), supply chain, and advanced network/infra. Seven
+full-engagement templates (`meth-*`) run a whole assessment following a named
+methodology: OWASP WSTG, OWASP API Security, PTES, NIST SP 800-115 and OSSTMM.
+Every template's goal also cites the standard it follows, so the report can
+name it. Pick one, fill in the target, and start it. Do not write a task from
+scratch when one of these fits.
 
 For the user's home network, router or a home device, prefer the
 `start-home-check` skill. For a Meta bug bounty asset, use `bug-bounty-meta`
@@ -25,9 +28,14 @@ python3 ${SKILL_DIR}/scripts/template.py list <keyword>
 
 Use a keyword from the request (for example `login`, `idor`, `tls`,
 `wordpress`, `ports`, `camera`, `spf`, `kerbero`, `iam`, `rbac`, `ssrf`,
-`jwt`). `list master` shows the advanced checks, `list core` the common ones;
-with no keyword it lists all 140. Each line is `id  name  (category)`, with
-`[master]` on the advanced ones.
+`jwt`). `list master` / `list core` filter by level; a category name filters
+to it (`list meth` for the full-engagement templates, `list ad`, `list k8s`);
+a standard name filters by methodology (`list owasp`, `list ptes`, `list nist`,
+`list osstmm`). With no keyword it lists all 147. Each line is
+`id  name  (category)`, with `[master]` on the advanced ones.
+
+When the user wants a complete assessment rather than one check, use a
+`meth-*` template: it seeds a broad, phased goal that the planner breaks down.
 
 ## 2. Build the task
 
